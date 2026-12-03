@@ -1,0 +1,12 @@
+{
+  "name": "@local/dsh-video-hub-team",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Video Hub 五角色开发团队：Planner / Coder / Reviewer / Tester / Scribe，加一个编排者 vh-team。按交付物切分，交接走结构化契约。",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

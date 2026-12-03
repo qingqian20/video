@@ -1,0 +1,55 @@
+{
+  "local_dirs": [],
+  "clouddrive2": {
+    "mount_roots": []
+  },
+  "tmdb_api_key": "",
+  "tmdb_language": "zh-CN",
+  "player": {
+    "path": "",
+    "prefer": "stream_url"
+  },
+  "xunlei": {
+    "play_mode": "cd2_link",
+    "pan_url": "https://pan.xunlei.com/",
+    "cd2_api_base": "http://127.0.0.1:19798",
+    "cd2_api_token": "",
+    "cd2_cloud_prefix": "",
+    "cd2_open_with": "page"
+  },
+  "amane": {
+    "groups": ["日本", "fc2"]
+  },
+  "llm": {
+    "enabled": false,
+    "base_url": "https://api.deepseek.com/v1",
+    "api_key": "",
+    "model": "deepseek-chat",
+    "max_tokens": 2048,
+    "temperature": 0.3,
+    "timeout": 60
+  },
+  "schedule": {
+    "enabled": false,
+    "jobs": [
+      {
+        "name": "本地扫描",
+        "plugin": "local_scan",
+        "interval_min": 360,
+        "enabled": false,
+        "last_run": "",
+        "last_result": "",
+        "last_ok": null
+      },
+      {
+        "name": "网盘同步",
+        "plugin": "clouddrive2",
+        "interval_min": 720,
+        "enabled": false,
+        "last_run": "",
+        "last_result": "",
+        "last_ok": null
+      }
+    ]
+  }
+}

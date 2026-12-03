@@ -1,0 +1,1247 @@
+/* Video Hub 样式表
+   纯静态文件，无构建步骤：改完保存 + 浏览器刷新即生效。
+   由 static/index.html 的 <link rel="stylesheet"> 引用。 */
+:root{
+  /* 影院底色：五级明度（bg < bg2 < surface < surface2 < surface3）。
+     层次靠「页面底 vs 卡片面」的明度差拉开，不靠加粗边框——边框一律发丝级。 */
+  --bg:#07080a;
+  --bg2:#0c0e12;
+  --surface:#13161b;
+  --surface2:#191d23;
+  --surface3:#22272f;
+  --line:rgba(255,255,255,.06);
+  --line2:rgba(255,255,255,.12);
+  --text:#f2f4f7;
+  --text2:#b8bfc9;
+  --muted:#828b97;
+  /* 卡片副行分隔点「·」：纯装饰符号，但 opacity 合成后曾低到 2.25:1（看不见）。
+     单独一个令牌，两个主题各自给到 ≥3:1，而不是靠半透明去"减淡"。 */
+  --dot:#9aa4b0;
+  /* 播放按钮：中性强调色（白底深字），不占用蓝色语义——
+     蓝色只留给「选中 / 链接」，主操作靠明暗反差突出即可 */
+  --play-bg:#f2f4f7; --play-fg:#14181d; --play-bg-hover:#fff;
+  --blue:#5aa9ff;
+  --blue-d:#2b7ce0;
+  /* 实心填充专用蓝：白字压在上面 4.87:1，过 WCAG AA。
+     原来的 #4a9eff 配白字只有 2.75:1（实测），小字读不清。 */
+  --blue-solid:#1b6fd8;
+  --blue-t:#a9d2ff;
+  /* 电影感点缀：番号 / 评分 / 强调线。整页只出现在这两三处，克制使用 */
+  --gold:#dcb072;
+  --gold-d:#a97f3e;
+  --orange:#d98324;
+  --ok:#3fb950;
+  --warn:#d29922;
+  --danger:#f85149;
+  /* 圆角与阴影令牌：统一后各处不再各写各的 */
+  --r-sm:6px; --r:10px; --r-lg:16px;
+  --sh-1:0 1px 2px rgba(0,0,0,.5);
+  --sh-2:0 6px 18px rgba(0,0,0,.5);
+  --sh-3:0 18px 44px rgba(0,0,0,.66);
+  --sh-glow:0 0 0 1px rgba(90,169,255,.26),0 18px 44px rgba(0,0,0,.7);
+  --ring:0 0 0 3px rgba(90,169,255,.26);
+  /* 顶栏高度：粘顶元素（筛选栏/侧栏）统一从它推导，不再各写 63/70/76 三个魔数。
+     窄视口下顶栏会变高（按钮多），65px 只是首屏初值——syncTopH() 量到实际高度后写回本变量，
+     否则粘顶元素会钻到顶栏下面。 */
+  --top-h:65px;
+  /* 左侧主导航宽度：详情页的「← 返回」要避开它，不能压在品牌字/导航上 */
+  --side-w:188px;
+  /* 无封面占位：海报框底色与首字母色。深色下是「胶片暗部」，浅色下是浅灰卡纸 */
+  --ph:#1a1d22; --ph-tx:#4e5560;
+  /* 卡片发丝线：深色下白 4.5%，浅色下黑 6%（同一条 4.5% 的白线在浅色底上完全看不见） */
+  --card-line:rgba(255,255,255,.045); --card-line2:rgba(255,255,255,.1);
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#eceef1; --bg2:#f4f5f7; --surface:#fff; --surface2:#f7f8fa; --surface3:#eceef2;
+  --line:rgba(0,0,0,.08); --line2:rgba(0,0,0,.15);
+  --text:#14181d; --text2:#3a4149; --muted:#5f6771;
+  --dot:#6b7480;
+  /* 浅色主题：播放键为深底白字，与页面白底形成反差 */
+  --play-bg:#1c2128; --play-fg:#fff; --play-bg-hover:#343b45;
+  --blue:#1f6feb; --blue-d:#1558b8; --blue-solid:#1f6feb; --blue-t:#0d47a1;
+  --gold:#8a5f18; --gold-d:#6d4a10;
+  --orange:#b45309; --ok:#1a7f37; --warn:#8a5c00; --danger:#cf222e;
+  --sh-1:0 1px 2px rgba(0,0,0,.06);
+  --sh-2:0 6px 18px rgba(0,0,0,.1);
+  --sh-3:0 18px 44px rgba(0,0,0,.16);
+  --sh-glow:0 0 0 1px rgba(31,111,235,.2),0 18px 44px rgba(0,0,0,.16);
+  --ring:0 0 0 3px rgba(31,111,235,.18);
+  --ph:#e6e8ec; --ph-tx:#9aa1ab;
+  --card-line:rgba(0,0,0,.07); --card-line2:rgba(0,0,0,.14);
+  color-scheme:light;
+}
+:root[data-theme="light"] .hint{background:rgba(0,0,0,.04)}
+:root[data-theme="light"] .tagl,:root[data-theme="light"] .tagb,:root[data-theme="light"] .tagr{background:rgba(12,14,18,.82)}
+:root[data-theme="light"] .cact button:hover,:root[data-theme="light"] .nav:hover,:root[data-theme="light"] .film-side .genrecol .gitem:hover{background:rgba(0,0,0,.06)}
+/* 浅色顶栏同样降 alpha（.94/.97 → .78/.88）：浅色下海报透出来更明显，
+   但浅底叠深色海报会把顶栏文字压到灰底上，所以浅色比深色留高一些，实测仍 >7:1。
+
+   底色不能再取纯白：.top 在 .col 里，左边紧贴 .side（.side 是 --bg2 244,245,247），
+   两者在左上角直接相接。255 叠 body(236,238,241) 后合成 248~250，比左栏亮一档，
+   接缝处就是用户说的「两块白板」。改成 247/245 后合成 244~246，与左栏同档，
+   台阶消失，只剩 1px 发丝线——分界靠线不靠色差。
+
+   阴影必须换成浅色调：原 0 8px 24px -8px rgba(0,0,0,.75) 是为深色底调的，
+   压在浅色底上渲染成一条灰带（实测顶栏下第 1 行像素 rgb(155,157,158)，
+   与 body rgb(236,238,241) 的对比度 2.49:1），远硬于「柔和分界」的上限 1.25。 */
+:root[data-theme="light"] .top{background:linear-gradient(180deg,rgba(247,248,250,.78),rgba(245,246,248,.88));
+  box-shadow:0 1px 0 rgba(255,255,255,.7),0 6px 16px -10px rgba(16,22,32,.22)}
+:root[data-theme="light"] .side{background:var(--bg2)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+/* 细滚动条：默认 Windows 滚动条又宽又亮，破坏深色版面 */
+*::-webkit-scrollbar{width:9px;height:9px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:5px;border:2px solid transparent;background-clip:content-box}
+*::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.26);background-clip:content-box}
+:root[data-theme="light"] *::-webkit-scrollbar-thumb{background:rgba(0,0,0,.18);background-clip:content-box}
+button,input,select,textarea{font:inherit;color:inherit}
+/* 交互规范：可见焦点环 + 指针光标 + 稳定过渡（不移位）+ 按压反馈 */
+button,[onclick],.chip,.stag,.card,.gitem{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.chip,.btn,.vgrp button,.gitem,.stag{transition:background-color .16s ease,color .16s ease,border-color .16s ease,box-shadow .16s ease}
+button:active:not(:disabled){transform:translateY(.5px)}
+/* 顶栏：略高于正文的层级 + 底部投影，滚动时与内容分离。
+   半透明 + 模糊，让海报从顶栏下面「透」出来，是影院界面常见的手法。
+   alpha 从 .94/.86 降到 .72/.60：原来透出率只有 6~14%，blur(14px) 等于白付合成开销。
+   .60 的底仍能压住海报保证文字可读（顶栏文字对比度实测仍 >7:1）。 */
+.top{background:linear-gradient(180deg,rgba(12,14,18,.72),rgba(12,14,18,.6));
+  border-bottom:1px solid var(--line);
+  padding:11px 22px;display:flex;align-items:center;gap:14px;position:sticky;top:0;z-index:10;
+  backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);
+  box-shadow:0 1px 0 rgba(255,255,255,.04),0 8px 24px -8px rgba(0,0,0,.75)}
+.top .brand{font-size:16px;font-weight:650;letter-spacing:.2px;flex:none;white-space:nowrap}
+.top .brand small{font-weight:400;color:var(--muted);font-size:11px;margin-left:7px}
+/* 搜索框：比正文更低一档的凹陷底 + 放大镜图标（纯 CSS，无外链） */
+.top .q{flex:1;max-width:560px;border:1px solid var(--line);border-radius:var(--r);
+  padding:9px 13px 9px 34px;background:var(--bg2);color:var(--text);
+  transition:border-color .16s,box-shadow .16s,background-color .16s;
+  background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='15' height='15' viewBox='0 0 24 24' fill='none' stroke='%23828b97' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='M15.5 15.5 21 21'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:12px center}
+.top .q::placeholder{color:var(--muted)}
+.top .q:focus{outline:none;border-color:var(--blue);box-shadow:var(--ring);background:var(--surface)}
+/* 顶栏分组筛选：来源 / 文件夹 / 处理状态常驻导航栏空白区 */
+.top .vgrp.fsrc button{padding:6px 9px;font-size:12px}
+.top .vgrp.fsrc em{font-style:normal;font-size:10.5px;color:var(--muted);margin-left:3px}
+.top .vgrp.fsrc button.on em{color:rgba(255,255,255,.78)}
+.stats{color:var(--muted);font-size:12px}.stats b{color:var(--text);font-weight:500}
+.actions{margin-left:auto;display:flex;gap:8px;flex-wrap:nowrap;align-items:center}
+/* 顶栏按钮文字不折行：white-space 默认 normal，被 flex 压缩后「同步挂载盘」会折成两行，
+   顶栏从 65.4px 涨到 82.6px（1024）/145px（900）。顶栏一变高，所有从 --top-h 推导的
+   粘顶元素（筛选栏/表头）就全钻进顶栏下面。窄视口改用「紧凑内边距」让出宽度，
+   更窄时（≤980）让搜索框独占一行——都保持单行按钮，不靠折行换空间。 */
+.top .btn,.top .vgrp button{white-space:nowrap}
+@media (max-width:1100px){
+  .top{padding:8px 12px;gap:8px}
+  .top .q{max-width:none;min-width:0;padding:7px 10px 7px 30px}
+  .top .vgrp.fsrc button{padding:5px 7px;font-size:11.5px}
+  .top .btn{padding:6px 9px;font-size:12px}
+  .actions{gap:6px}
+}
+/* ≤980：汉堡 + 搜索框 + 来源组 + 按钮组压在同一行。
+   不换行的话搜索框被挤到第二行、来源组和按钮组再各占一行，顶栏涨到 135.6px。 */
+@media (max-width:980px){
+  .top{flex-wrap:wrap}
+  .top .burger{order:-2}
+  .top .q{order:-1;flex:1 1 0;min-width:0}
+  .top .vgrp.fsrc{order:1}
+  .actions{order:2}
+}
+/* 视图切换：海报 / 横幅 / 缩略图 */
+.vgrp{display:flex;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--bg2)}
+.vgrp button{border:0;background:transparent;padding:7px 11px;font-size:12.5px;color:var(--muted)}
+.vgrp button:hover{color:var(--text2);background:rgba(255,255,255,.05)}
+.vgrp button+button{border-left:1px solid var(--line)}
+.vgrp button.on{background:var(--blue-solid);color:#fff;font-weight:500}
+.btn{background:var(--surface2);border:1px solid var(--line);border-radius:var(--r);padding:8px 14px;font-size:13px;
+  color:var(--text2);transition:background-color .16s,border-color .16s,color .16s}
+.btn:hover{border-color:var(--line2);color:var(--text);background:var(--surface3)}
+.btn.primary{background:var(--blue-solid);border-color:var(--blue-solid);color:#fff;font-weight:500;box-shadow:0 2px 10px rgba(27,111,216,.34)}
+.btn.primary:hover{background:var(--blue-d);border-color:var(--blue-d);color:#fff}
+.btn:disabled{opacity:.5;cursor:wait}
+.filters{background:var(--bg2);border-bottom:1px solid var(--line);padding:11px 22px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.filters input,.filters select{border:1px solid var(--line);border-radius:var(--r-sm);padding:7px 10px;
+  background:var(--surface);min-width:130px;transition:border-color .16s}
+.filters input:focus,.filters select:focus{outline:none;border-color:var(--blue)}
+.filters input{width:240px}
+/* facet 下拉容器：display:contents 让里面的 4 个下拉直接参与 .filters 布局，与排序同一行 */
+#facets{display:contents}
+.filters .push{margin-left:auto}
+.tagbar{display:flex;gap:14px;flex-wrap:wrap;align-items:center;flex-basis:100%}
+/* 分页独占一行，固定在过滤器下方，不与 facets/排序抢 flex 位置。
+   既然独占整行（实测可用 1084px），就把页码铺开而不是挤在左边：
+   「N 项」占位固定在最左、翻页组居中、跳页输入贴最右，行宽利用率从 30% 提到接近满行。
+   页码按钮等宽 34px（原来 28px，宽度随位数在 28~30.9 之间跳，行内不齐），
+   高度 32px（27 → 30 → 32：前两档都低于 32px 的触控下限，QA 两轮都点了名）。
+   页码用 min-width 而非 width，两位/三位页码不会溢出。 */
+.pager{display:flex;align-items:center;gap:5px;flex-basis:100%;margin-top:2px;font-size:12px;color:var(--muted);white-space:nowrap;
+  min-width:0;max-width:100%;overflow:hidden}
+.pager .cnt{flex:none;min-width:74px;font-variant-numeric:tabular-nums}
+/* 翻页组居中吃掉剩余空间：左右两组各 flex:1 时页码自然落在行中，不靠 magic margin */
+.pager .pgmid{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0}
+.pager .pgrp{display:flex;align-items:center;gap:5px}
+.pager button{border:1px solid var(--line);background:var(--surface);border-radius:6px;min-width:34px;height:32px;padding:0 8px;font-size:12px;line-height:1;
+  font-variant-numeric:tabular-nums;transition:background-color .14s,border-color .14s,color .14s}
+.pager button:hover:not(:disabled){border-color:var(--blue);color:var(--blue-t)}
+.pager button.on{background:var(--blue-solid);border-color:var(--blue-solid);color:#fff;font-weight:600}
+.pager button:disabled{opacity:.35;cursor:default}
+/* 省略号：与按钮同宽同高，视觉上也是「一个格子」，不会让行内节奏断掉 */
+.pager .gap{min-width:34px;height:32px;display:inline-flex;align-items:center;justify-content:center;color:var(--muted)}
+/* 跳页：输入框窄到只放得下 3 位数字，回车/失焦才跳，避免边输边翻。
+   必须显式压掉 min-width：.filters input 的 min-width:130px 优先级更低但会生效在
+   min-width 上（我只设了 width），不覆盖的话输入框会被撑到 130px，白白吃掉页码位置。 */
+.pager .pjump{flex:none;display:flex;align-items:center;gap:5px}
+.pager .pjump input{width:52px;min-width:52px;height:32px;border:1px solid var(--line);border-radius:6px;background:var(--surface);
+  color:var(--text);font-size:12px;text-align:center;padding:0 4px;font-variant-numeric:tabular-nums}
+.pager .pjump input:focus{outline:none;border-color:var(--blue);box-shadow:var(--ring)}
+/* 数字输入框的上下箭头在 52px 宽度里会挤掉数字，隐藏掉（键盘上下键仍可用） */
+.pager .pjump input::-webkit-outer-spin-button,.pager .pjump input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+/* 窄视口（<700）收紧一档：按钮宽 34→30、间距 5→4，省出的宽度换成页码个数。
+   只压宽度不压高度：32px 是触控下限，横向省出来的宽度才是这里的目的。
+   这两个值必须与 JS pagerFit() 里的 slot 常量同步（wide?39:34），否则会算多/算少一格。 */
+@media (max-width:699px){
+  .pager{gap:4px}
+  .pager button{min-width:30px;height:32px;padding:0 6px}
+  .pager .gap{min-width:30px;height:32px}
+}
+.taggroup{display:flex;gap:6px;align-items:center}.taggroup>span{font-size:12px;color:var(--muted)}
+/* facet 下拉：选项名可能很长（演员艺名），限宽防止单个下拉撑满整行 */
+#facets select{min-width:150px;max-width:230px;flex:0 1 auto;text-overflow:ellipsis}
+.chip{border:1px solid var(--line);background:var(--surface2);border-radius:999px;padding:4px 12px;
+  font-size:12px;white-space:nowrap;color:var(--text2);transition:all .15s}
+.chip:hover{border-color:var(--line2);color:var(--text)}
+.chip.on{background:var(--blue-solid);color:#fff;border-color:transparent;font-weight:500;
+  box-shadow:0 2px 8px rgba(27,111,216,.34)}
+.wrap{display:flex;align-items:flex-start;gap:20px;padding:18px 24px}
+main{flex:1;min-width:0}
+/* 三种视图模式（参照 Emby）：海报=竖版 2:3；横幅=横版 16:9 大图；缩略图=横版小卡、标题压在图上 */
+/* 海报列最小宽 196px：1600 视口、侧栏 264px 时影片区 1085px，
+   5*202.6+4*18=1085 放 5 张（6 列时单卡只有 168px，海报墙没有影院感、标题也更容易截断）。
+   宽屏时 1fr 自适应放大，卡片随之变大而不是加列。 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:26px 18px}
+.grid.v-banner{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:20px 16px}
+.grid.v-thumb{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px 14px}
+.grid.v-thumb .meta{display:none}
+/* 卡片：无边框海报墙。影院界面里海报是主角，卡片本身不该有「框」；
+   靠 surface 与 bg 的明度差 + 极细描边区分，悬停才提亮并投出光影。
+   --card-line 是随主题走的发丝线：深色下是白色 4.5%，浅色下是黑色 6%（否则浅色下边框消失）。 */
+/* 卡片：精致媒体库风格。圆角收敛到 12px（16px 太软塌），
+   阴影用两级景深而不是一圈光晕，悬停是「抬起来」而非「发光」。 */
+.card{display:flex;flex-direction:column;   /* 纵向 flex：海报定高、文字区撑满、按钮贴底 */
+  background:var(--surface);border:1px solid var(--card-line);border-radius:12px;overflow:hidden;
+  cursor:pointer;transition:transform .24s cubic-bezier(.2,.7,.3,1),box-shadow .24s ease,border-color .24s ease;
+  box-shadow:0 1px 2px rgba(0,0,0,.3),0 2px 8px rgba(0,0,0,.16)}
+.card:hover{box-shadow:0 12px 30px rgba(0,0,0,.46),0 2px 8px rgba(0,0,0,.22);
+  border-color:var(--card-line2);transform:translateY(-4px)}
+.card.sel{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue),0 8px 24px rgba(0,0,0,.4)}
+.poster{position:relative;aspect-ratio:2/3;background:linear-gradient(160deg,#1a1f26,#0e1116);
+  display:flex;align-items:center;justify-content:center;color:#4a5058;font-size:34px;font-weight:650;
+  letter-spacing:1px;overflow:hidden}
+/* 海报底部压一层极淡的黑：角标和缩略图标题落在图上时永远有底，不靠猜背景色 */
+.poster::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:linear-gradient(180deg,rgba(0,0,0,.22) 0%,transparent 26%,transparent 62%,rgba(0,0,0,.4) 100%)}
+.grid.v-banner .poster{aspect-ratio:16/9}
+.grid.v-thumb .poster{aspect-ratio:16/9}
+.grid.v-banner .poster img{object-position:center}
+.grid.v-thumb .poster img{object-position:center}
+/* 缩略图模式：标题压在封面下沿。原来只是 0.78 透明度的浅渐变，
+   压在这批花哨海报上白字几乎看不清；改成实底渐层 + 加粗 + 双行截断。 */
+.tovl{display:none}
+.grid.v-thumb .tovl{display:block;position:absolute;left:0;right:0;bottom:0;
+  padding:26px 10px 7px;
+  background:linear-gradient(transparent 0%,rgba(0,0,0,.55) 38%,rgba(0,0,0,.9) 100%);
+  color:#fff;font-size:12px;font-weight:600;line-height:1.35;
+  text-shadow:0 1px 3px rgba(0,0,0,.9);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;z-index:2}
+.grid.v-thumb .playmask{z-index:2}
+.poster img{width:100%;height:100%;object-fit:cover;object-position:right center;
+  transition:transform .5s cubic-bezier(.2,.7,.3,1),filter .3s ease;display:block}
+/* 悬停：轻微推近 + 提亮，像影院灯亮一档。幅度刻意小（1.045 / brightness 1.06） */
+.card:hover .poster img{transform:scale(1.045);filter:brightness(1.06) saturate(1.04)}
+/* Emby 式悬停遮罩：遮罩只做视觉、不拦点击（点封面任意处进详情）；播放键挪到右下角小钮 */
+.playmask{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(0,0,0,.12),rgba(0,0,0,.42));
+  opacity:0;transition:opacity .2s;pointer-events:none;z-index:2}
+.card:hover .playmask{opacity:1}
+.bigplay{position:absolute;right:10px;bottom:10px;width:46px;height:46px;border-radius:50%;border:0;
+  background:rgba(255,255,255,.94);color:#14181d;font-size:15px;display:flex;align-items:center;justify-content:center;
+  padding-left:3px;box-shadow:0 4px 14px rgba(0,0,0,.34);transition:transform .16s ease,background-color .16s;pointer-events:auto;z-index:3}
+.bigplay:hover{transform:scale(1.1);background:#fff}
+.bigplay:disabled{opacity:.85;transform:none}
+/* 触摸设备没有 hover：播放键常显，否则手指点了只会进详情 */
+@media (hover:none){.playmask{opacity:1;background:transparent}.bigplay{background:rgba(0,0,0,.55);color:#fff}}/* 角标：统一 3 档（来源 / 时长 / 体积），字号 10px 但加字重与阴影，压在海报上仍可读。
+   backdrop-filter 只用在角标这类小面积上，不堆叠玻璃拟态。 */
+.tagl,.tagb,.tagr{font-size:10px;line-height:1.5;padding:3px 8px;border-radius:6px;font-weight:600;
+  letter-spacing:.3px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);z-index:3;
+  background:rgba(8,10,14,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.tagl{position:absolute;left:8px;top:8px}
+.tagl.local{background:rgba(27,111,216,.8);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+
+.tagb{position:absolute;right:8px;bottom:8px}
+.tagr{position:absolute;right:8px;top:8px}
+/* meta：卡片文字区。flex:1 撑满卡片剩余高度，按钮条才能贴底对齐——
+   实测同一行卡片标题有 2 行/3 行两种，按钮 top 最大差 23px，根因就是这里没撑满。 */
+.meta{padding:12px 12px 0;flex:1;display:flex;flex-direction:column}
+/* 标题 4 行 + 等高预留。
+   实测（tmp/ui-audit/final_pick.json，1600 与 1638 两视口各量 60 张卡）：
+     5 列 × 3 行 → 截断 38%，平均每张被切掉 20px（约 1.1 行）
+     5 列 × 4 行 → 截断 28%，平均被切掉 13px（约 0.7 行）  ← 采用
+     5 列 × 5 行 → 截断 20%，平均被切掉 7px，但卡片高到 491px，海报被文字压住
+   这批日文片名 p50=3 行、p90=7 行，任何行数都装不下尾部；4 行是「覆盖率 / 海报占比」的拐点。
+   预留高度只留 2 行（min-height:3em）：原来 min-height:6em（4 行全预留）让短标题卡片
+   平均空出 24.4px、最多 56.3px（60 张里 28 张空白 >30px），meta 区吃掉卡片 31.4% 高度。
+   现在只保证「1 行标题 vs 2 行标题」这一档不被压扁，3 行以上靠自然高度撑开——
+   同一行卡片底部仍大致对齐，但不再用三行空白换对齐。 */
+.meta h3{margin:0 0 8px;font-size:13px;font-weight:600;line-height:1.5;color:var(--text);
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em;
+  letter-spacing:.15px;transition:color .16s}
+.sub{font-size:11px;color:var(--muted);display:flex;gap:7px;align-items:center;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}
+/* 分隔点「·」是纯装饰符号，但也不能低到看不见：--muted 叠 opacity:.5 合成后只有 2.25:1
+   （比改动前的 2.61:1 还低）。去掉 opacity，改用 --text2 的同族亮色，实测 5.0:1 以上。 */
+.sub .dot{color:var(--dot,#9aa4b0)}
+.sub span{overflow:hidden;text-overflow:ellipsis}
+/* 播放线条图标：颜色一律 currentColor 跟随所在按钮/主题，不写死颜色。
+   描边三角比实心 ▶ 更轻，和其余线性图标（⧉/⋯/⟳）是同一套视觉语言。 */
+.ico-play{width:17px;height:17px;display:inline-block;vertical-align:-3px;flex:none}
+.cact .ico-play,.vact .ico-play{width:18px;height:18px}
+.bigplay .ico-play{width:22px;height:22px;vertical-align:middle}
+
+/* 卡片操作条：从「四个方块描边像工具条」改为「主按钮 + 圆形图标」的克制布局。
+   播放是唯一的主操作（胶囊实心），其余三个是 32px 圆形幽灵按钮，
+   只用图标不用边框——留白本身就是边界，整条干净很多。 */
+.cact{display:flex;align-items:center;gap:7px;margin:auto 12px 12px;padding-top:9px}
+/* 卡片底部按钮贴底对齐：meta 是 flex 列，tags-mini 后由 .cact 的 margin-top:auto 吃掉剩余空间 */
+.cact button{width:32px;height:32px;flex:none;padding:0;font-size:14px;line-height:1;
+  border:0;border-radius:50%;background:transparent;color:var(--muted);
+  display:flex;align-items:center;justify-content:center;
+  transition:background-color .16s,color .16s,transform .16s}
+.cact button:hover{background:var(--surface3);color:var(--blue-t);transform:translateY(-1px)}
+/* 播放：主操作靠「中性实心反差」区分，不靠蓝色也不靠面积。
+   白底深字（深色主题）/ 深底白字（浅色主题），比图标略大的实心圆（34 vs 32），
+   主次仍在，整条回落到同一视觉节奏。 */
+.cact button:first-child{width:34px;height:34px;flex:none;padding:0;
+  background:var(--play-bg);color:var(--play-fg);font-weight:600;border-radius:50%;
+  box-shadow:0 2px 8px rgba(0,0,0,.28)}
+.cact button:first-child:hover{background:var(--play-bg-hover);color:var(--play-fg)}
+/* 重刮：低频操作，推到最右 */
+.cact button.sp{margin-left:auto}
+.cact button.on{color:#d6455d}
+:root[data-theme="light"] .cact button:hover{background:rgba(0,0,0,.06)}
+
+/* 类别标签：单行横向排布、超出省略，高度固定一行。
+   标签本身允许收缩并打省略号，「+N」固定不缩：原来所有 span 都是 flex:none，
+   容器 overflow:hidden 直接把尾部的「+N」整块切掉（1638 下 6/36 被裁、其中 3 张完全看不见）。
+   现在让前几个标签承担收缩（被截的标签有省略号，看得出还有内容），
+   「+N」永远留在可视区内——它是「还有更多」的唯一提示，丢了就没法知道被折叠了几个。 */
+.tags-mini{display:flex;gap:5px;flex-wrap:nowrap;margin-top:8px;overflow:hidden;max-height:19px}
+.tags-mini span{font-size:10.5px;padding:2px 8px;border-radius:999px;color:var(--text2);
+  background:rgba(127,127,127,.13);border:1px solid var(--card-line);white-space:nowrap;
+  flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.tags-mini .more{color:var(--muted);flex:none;background:none;border:0}
+/* LTX 这类「修复版」标记：金色小字，不进海报角标，避免角标堆到 4 个 */
+.ltx-mark{color:var(--gold);font-weight:600;letter-spacing:.4px}
+:root[data-theme="light"] .tags-mini span{background:rgba(0,0,0,.07);color:#444}
+/* 影片页左侧筛选列：来源/状态/分组平铺 chip + 类别一列（仿演员页主从布局）
+   宽度 264px：2048x1152@125% 下视口仅 1638px，390px 占 24%，影片区只剩 1006px；
+   收到 264px 后影片区 1085px 刚好 5 张 200px 海报（影院墙比 6 张 168px 小卡更像海报墙）。
+   可整体折叠（.sside.collapsed）把空间全让给影片区。
+
+   ---- 本轮重构：改成「粘顶 + 整高 + 内部分区」的固定面板 ----
+   原实现是 .sside{position:sticky;max-height:calc(100vh-96px);overflow:auto} 外面再套一层
+   .genrecol{max-height:calc(100vh-380px);overflow:auto}，形成嵌套双滚动条：
+   实测外层 scrollH=clientH=897（不滚），内层 scrollH=8876 / clientH=620，
+   用户滚轮落在类别区时，页面不动、列表滚；滚轮落到 264px 宽的间隙时，页面滚。
+   两者手感不同且互相打断。现在外层 overflow:hidden，只留类别区一个滚动容器。 */
+.film-side{width:264px}
+/* 面板整体：粘在顶栏下方、占满可视高度、自身不滚（滚动只发生在类别列表里） */
+.swrap>.sside.film-side{position:sticky;top:calc(var(--top-h) + 12px);
+  height:calc(100vh - var(--top-h) - 26px);max-height:none;overflow:hidden;
+  display:flex;flex-direction:column;background:var(--bg2);
+  border:1px solid var(--line);border-radius:var(--r-lg);padding:12px 12px 8px;
+  box-shadow:var(--sh-1)}
+.film-side h2{font-size:11.5px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;
+  color:var(--muted);margin:0 0 8px;padding:0 4px 7px;border-bottom:1px solid var(--line);flex:none}
+.film-side .sidegrp{margin:10px 0 0;flex:none;padding:0 2px}
+/* 类别区是唯一可滚的部分：flex:1 吃掉剩余高度，min-height:0 让它真能收缩（否则 flex 子项不肯缩） */
+.film-side .sidegrp.gen-grp{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;
+  margin-top:10px;padding:0}
+.film-side .sgt{font-size:10.5px;color:var(--muted);letter-spacing:1.2px;margin-bottom:8px;
+  display:flex;align-items:center;gap:6px;text-transform:uppercase;font-weight:600}
+.film-side .chiprow{display:flex;flex-wrap:wrap;gap:6px}
+.film-side .chiprow .chip{padding:4px 11px;font-size:12px}
+/* 类别区表头：标题 + 搜索框同一行。原来标题独占一行（27px），
+   269 项列表只能分到 593px 高度（17 条）；合并后让给列表，可视条目回到 19 条以上。 */
+.gen-head{display:flex;align-items:center;gap:8px;flex:none;margin-bottom:7px}
+.gen-head .sgt{margin:0;flex:none;white-space:nowrap}
+.gen-head .sgt .cnt{margin-left:4px;letter-spacing:0;font-weight:500;text-transform:none}
+.gen-head input{flex:1;min-width:0;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r-sm);padding:5px 8px;font-size:12px;color:var(--text);transition:border-color .15s,box-shadow .15s}
+.gen-head input:focus{outline:none;border-color:var(--blue);box-shadow:var(--ring)}
+.gen-head input::placeholder{color:var(--muted)}
+/* 类别滚动区：上下各一条 22px 的「渐隐提示」，滚到顶/底时自然消失（background-attachment:local）
+   让人一眼看出这列还能继续滚，而不是以为到底了。 */
+.film-side .genrecol{flex:1 1 auto;min-height:0;overflow:auto;display:flex;flex-direction:column;
+  gap:1px;padding:2px 4px 2px 0;scrollbar-gutter:stable;
+  background:
+    linear-gradient(var(--bg2) 30%,rgba(12,14,18,0)) center top,
+    linear-gradient(rgba(12,14,18,0),var(--bg2) 70%) center bottom;
+  background-size:100% 22px,100% 22px;background-repeat:no-repeat;
+  background-attachment:local,local}
+/* 类别行：左名右数，悬停给淡底，选中给蓝色左边条（与导航一致的语言）。
+   padding 6px（不是 7px）：269 项 × 2px 的差值就是 500px 额外滚动距离，
+   6px 让 634px 高的列表区正好装下 19 条，与改动前可视条目数持平（不倒退）。 */
+.film-side .genrecol .gitem{border:0;background:none;border-radius:var(--r-sm);padding:6px 9px;
+  text-align:left;font-size:12.5px;color:var(--text2);cursor:pointer;display:flex;
+  justify-content:space-between;gap:8px;white-space:nowrap;position:relative;
+  transition:background-color .13s,color .13s}
+.film-side .genrecol .gitem:hover{background:rgba(255,255,255,.06);color:var(--text)}
+.film-side .genrecol .gitem.on{background:rgba(90,169,255,.14);color:var(--blue-t);font-weight:500}
+.film-side .genrecol .gitem.on::before{content:'';position:absolute;left:0;top:6px;bottom:6px;
+  width:2px;background:var(--blue);border-radius:0 2px 2px 0}
+.film-side .genrecol .gitem em{font-style:normal;color:var(--muted);font-size:11px;flex:none;
+  font-variant-numeric:tabular-nums}
+.film-side .genrecol .gitem.on em{color:var(--blue-t);opacity:.85}
+.film-side .chiprow .chip em{font-style:normal;color:var(--muted);font-size:11px;margin-left:2px}
+.film-side .chiprow .chip.on em{color:rgba(255,255,255,.8)}
+/* 侧栏折叠：状态存 localStorage，刷新后保持。
+   按钮放在标题栏里（而不是左边缘竖排），符合常见「收起筛选」交互。 */
+.swrap.side-hidden>.sside{display:none}
+.side-toggle{border:1px solid var(--line);background:none;color:var(--muted);border-radius:6px;
+  padding:5px 10px;font-size:12px;line-height:1.3;cursor:pointer;white-space:nowrap}
+.side-toggle:hover{color:var(--blue-t);border-color:var(--blue)}
+.side-toggle.on{color:var(--blue-t);border-color:rgba(90,169,255,.5);background:rgba(90,169,255,.14)}
+
+/* 列表视图是块级堆叠，不是网格：显式把 .grid 的列模板清掉。
+   只写 display:block 时 grid-template-columns 仍是 repeat(auto-fill,minmax(196px,1fr))，
+   布局上不生效但读数会误导（实测读到 3 个轨道值），属残留声明。 */
+.grid.v-list{display:block;grid-template-columns:none}
+aside{width:440px;flex:none;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r-lg);padding:16px;position:sticky;top:calc(var(--top-h) + 12px);
+  max-height:calc(100vh - var(--top-h) - 26px);overflow:auto;box-shadow:var(--sh-2)}
+
+.alist{display:flex;gap:10px;flex-wrap:wrap}
+.acard{width:86px;text-align:center}
+.acard .ap{width:86px;aspect-ratio:2/3;border-radius:6px;overflow:hidden;background:var(--ph);margin-bottom:5px;display:flex;align-items:center;justify-content:center;color:var(--ph-tx);font-size:20px;font-weight:600}
+.acard .ap img{width:100%;height:100%;object-fit:contain;object-position:center;display:block}
+.acard span{font-size:11px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--text)}
+details.editbox{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+details.editbox summary{font-size:13px;color:var(--blue-t);cursor:pointer;user-select:none;
+  padding:4px 0;transition:color .15s}
+details.editbox summary:hover{color:var(--blue)}
+aside h2{font-size:15px;font-weight:500;margin:0 0 4px}
+aside .close{float:right;border:0;background:none;color:var(--muted);font-size:18px;line-height:1}
+.field{margin:12px 0}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+.field input,.field textarea,.field select{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;
+  background:var(--bg2);color:var(--text);transition:border-color .15s,box-shadow .15s}
+.field input:focus,.field textarea:focus,.field select:focus{outline:none;border-color:var(--blue);box-shadow:var(--ring)}
+.field textarea{min-height:64px;resize:vertical}
+
+.detail-tags{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+
+.chip2{font-size:12px;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--text2)}
+
+.hint{font-size:12px;color:var(--muted);background:var(--surface2);border:1px solid var(--line);
+  border-radius:var(--r);padding:11px 13px;margin:10px 0;line-height:1.7}
+.empty{color:var(--muted);padding:80px 20px;text-align:center;font-size:13px}
+
+.modal{background:var(--surface);border:1px solid var(--line2);border-radius:var(--r-lg);padding:22px;
+  width:min(620px,92vw);max-height:86vh;overflow:auto;box-shadow:var(--sh-3)}
+/* 剧照灯箱：#modal 是普通 div，这里让它内部铺满视口做遮罩。
+   只在点遮罩空白处 / × / Esc 时关闭，左右按钮与图片本身不冒泡关闭。 */
+#modal:has(.lightbox){position:fixed;inset:0;z-index:100;background:rgba(4,5,7,.92);
+  display:flex;align-items:center;justify-content:center}
+/* 普通对话框（删除确认等）：同样铺满视口遮罩并居中，避免跟着文档流跑到页面角落。 */
+#modal:has(.modal){position:fixed;inset:0;z-index:100;background:rgba(4,5,7,.66);
+  display:flex;align-items:center;justify-content:center;padding:18px}
+.lightbox{position:relative;display:flex;align-items:center;justify-content:center;gap:18px;
+  width:96vw;height:92vh}
+.lightbox .lb-img{flex:1;min-width:0;height:100%;display:flex;align-items:center;justify-content:center;position:relative}
+.lightbox .lb-img img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;box-shadow:0 18px 60px rgba(0,0,0,.7)}
+.lightbox .lb-fail{color:var(--muted);font-size:14px;padding:40px;text-align:center}
+.lightbox .lb-count{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);
+  background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:4px 12px;border-radius:999px}
+.lightbox .lb-nav,.lightbox .lb-close{position:absolute;z-index:2;border:1px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.1);color:#fff;cursor:pointer;backdrop-filter:blur(6px);transition:background .15s}
+.lightbox .lb-nav:hover,.lightbox .lb-close:hover{background:rgba(255,255,255,.22)}
+.lightbox .lb-nav{top:50%;transform:translateY(-50%);width:44px;height:64px;border-radius:10px;font-size:30px;line-height:1}
+.lightbox .lb-nav.prev{left:0}.lightbox .lb-nav.next{right:0}
+.lightbox .lb-close{top:14px;right:14px;width:36px;height:36px;border-radius:50%;font-size:22px;line-height:1}
+.modal h2{font-size:16px;font-weight:650;margin:0 0 14px}
+.logrow{border-bottom:1px solid var(--line);padding:7px 0;font-size:12px;display:flex;gap:10px}
+.logrow .lv{width:52px;flex:none;font-weight:500}.logrow .pg{width:120px;flex:none;color:var(--muted)}
+/* WARN / ERROR 色值原来写死 #854f0b / #a32d2d（为浅色底设计的暗棕/暗红），
+   深色主题下压在 #07080a 上只有 2.98:1 / 2.83:1，读不清；浅色下反而正常。
+   改走主题变量，两个主题各自过 4.5:1：
+     深色 --warn #d29922 = 7.94:1、--danger #f85149 = 5.98:1
+     浅色 --warn #8a5c00 = 5.00:1、--danger #cf222e = 4.61:1 */
+.logrow.err .lv{color:var(--danger)}.logrow.warn .lv{color:var(--warn)}
+.foot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+/* ---- 应用骨架：左侧固定导航 + 右侧按功能切换的视图 ---- */
+.app{display:flex;min-height:100vh}
+.side{width:188px;flex:none;background:var(--bg2);border-right:1px solid var(--line);
+  padding:14px 10px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh;overflow:auto}
+/* 窄屏（≤900，触摸/手机档）主导航改成抽屉。
+   原来 .side 固定 188px，900 视口下与影片页筛选栏合计占 29%，海报区只剩 1 列 390px；
+   而「⇤ 收起筛选」收的是 .film-side（影片页筛选栏），**不是这个主导航**，
+   窄屏上根本没有收起入口。现在由顶栏汉堡按钮开合，状态存 localStorage。
+   抽屉用 fixed 脱离文档流：.col 因此拿到全宽（.app 是 flex，fixed 子项不占位）。 */
+.top .burger{display:none}
+.navscrim{display:none}
+@media (max-width:900px){
+  :root{--side-w:0px}
+  .top .burger{display:inline-flex;align-items:center;justify-content:center;flex:none;
+    border:1px solid var(--line);background:var(--surface2);border-radius:var(--r);
+    padding:7px 11px;font-size:15px;line-height:1;color:var(--text2)}
+  .top .burger:hover{color:var(--text);background:var(--surface3)}
+  .side{position:fixed;left:0;top:0;bottom:0;z-index:60;width:220px;height:100vh;
+    transform:translateX(-100%);transition:transform .22s cubic-bezier(.2,.7,.3,1);
+    box-shadow:0 0 0 1px rgba(255,255,255,.06),24px 0 60px rgba(0,0,0,.6)}
+  body.nav-open .side{transform:none}
+  /* 遮罩只在抽屉展开时存在，平时不拦截任何点击 */
+  body.nav-open .navscrim{display:block;position:fixed;inset:0;z-index:55;
+    background:rgba(4,5,7,.6);backdrop-filter:blur(2px)}
+}
+/* 品牌：等宽感的字距 + 金色小标，第一眼就有「影院招牌」的味道，不用图片和字体外链 */
+.side .brand{font-size:15px;font-weight:700;padding:6px 10px 18px;letter-spacing:.4px;position:relative}
+.side .brand small{display:block;font-weight:400;color:var(--muted);font-size:11px;margin-top:3px;letter-spacing:.2px}
+.nav{display:flex;align-items:center;gap:9px;border:0;background:none;border-radius:var(--r-sm);
+  padding:8px 10px;font-size:13px;text-align:left;color:var(--text2);width:100%;
+  transition:background-color .15s,color .15s}
+.nav:hover{background:rgba(255,255,255,.055);color:var(--text)}
+.nav:hover .ic{opacity:.9}
+/* 选中项：左侧 2px 蓝色指示条 + 淡蓝底，比整块实心更克制 */
+.nav.on{background:rgba(90,169,255,.13);color:var(--blue-t);font-weight:500;position:relative}
+.nav.on::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:2px;
+  background:var(--blue);border-radius:0 2px 2px 0}
+.nav.on .ic{opacity:1;color:var(--blue-t)}
+.nav .ic{width:15px;text-align:center;opacity:.6;font-size:13px;flex:none}
+.side .stats{margin-top:auto;padding:12px 10px 2px;font-size:11px;line-height:1.8;color:var(--muted);
+  border-top:1px solid var(--line)}
+.side .stats b{color:var(--text2);font-weight:500}
+.col{flex:1;min-width:0;display:flex;flex-direction:column}
+.view{flex:1;min-width:0}
+.pane{padding:20px 24px;max-width:900px}
+.pane>h2{font-size:15px;font-weight:500;margin:0 0 14px}
+/* 任务页 / 日志页的 pane 原来沿用 900px 上限，1638 视口下只用掉 54.9% 宽度，
+   日志正文被挤成 4 列后每列都偏窄、长 detail 频繁折行。
+   与设置页对齐到 1140px：同样的信息量少滚一屏，日志的正文列从 ~560px 涨到 ~800px。 */
+/* ---- 网盘 / 任务 / 日志 三页与设置页对齐：同样的 1140px 宽度并居中 ----
+   原来这三页只有 max-width 没有 margin auto，内容贴左侧（left=188）；
+   设置页 #v-settings .pane 是 margin:0 auto（left=324）。统一为居中。 */
+#v-tasks .pane,#v-logs .pane,#v-pan .pane{max-width:1140px;margin:0 auto;padding-left:32px;padding-right:32px}
+/* ---- 任务 / 日志 / 设置 三页统一页头 ----
+   原来三页各写一套：设置页 #setbox>h2 是 18px/600 + 下边框，
+   任务页和日志页的 <h2> 是 #taskbox/#logbox 的子元素，`.pane>h2` 选不中（它只匹配直接子元素），
+   于是掉回浏览器默认的 21px/700、无下边框。同一套界面里三个页头三种规格。
+   统一成 19px/700（与影片页 .shead h2 同档），右侧留出操作位。 */
+.pghead{display:flex;align-items:flex-end;gap:14px;margin:0 0 16px;padding:0 0 13px;border-bottom:1px solid var(--line)}
+.pghead h2{font-size:19px;font-weight:700;letter-spacing:-.2px;margin:0;line-height:1.3}
+.pghead .pgs{font-size:12px;color:var(--muted);margin:0 0 3px}
+.pghead .pgact{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+/* 数字统计条：把「待刮削 / 全库 / 来源」这类关键数从句子改成卡片，
+   原来它们混在一行 <div class="kv">待刮削 129 条 · 全库 1464 条</div> 里，扫读要逐字读。 */
+.statrow{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 14px}
+.stat{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-width:104px}
+.stat em{font-style:normal;display:block;font-size:11px;color:var(--muted);letter-spacing:.3px;margin-bottom:1px}
+.stat b{font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.3}
+.stat .u{font-size:11.5px;color:var(--muted);font-weight:400;margin-left:3px}
+/* 统计卡的次要解释：把「这一项由什么构成」放进卡内一行小字，
+   比另开一张卡省位置，也不会让「无番号 510」被误读成一个独立的待办量。 */
+.stat .s{display:block;font-style:normal;font-size:11px;color:var(--muted);margin-top:2px}
+/* 任务行：一个动作一行 = 名称/说明（左）+ 状态（右）+ 操作按钮。
+   这是「每个任务一行 + 开关 + 间隔」的骨架，定时任务复用它，不用再改布局。 */
+.trow{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.act>.trow:first-child{border-top:0;padding-top:2px}
+.trow .tn{flex:1;min-width:0}
+.trow .tn b{font-size:13px;font-weight:500;display:block}
+.trow .tn small{font-size:11.5px;color:var(--muted);display:block;margin-top:3px;line-height:1.6}
+.trow .ts{flex:none;font-size:11.5px;color:var(--muted);text-align:right;line-height:1.65;max-width:260px}
+.trow .ts .ok{color:var(--ok)}.trow .ts .bad{color:var(--danger)}.trow .ts .warn{color:var(--warn)}
+.trow .tctl{flex:none;display:flex;gap:8px;align-items:center}
+/* 定时任务控件：开关 + 间隔输入。间隔窄到只放 4 位数字，宽度固定住不随内容跳 */
+.trow .tctl input[type=number]{width:62px;min-width:62px;height:30px;border:1px solid var(--line);border-radius:7px;
+  background:var(--surface);color:var(--text);font-size:12px;text-align:center;padding:0 4px;font-variant-numeric:tabular-nums}
+.trow .tctl input[type=number]:focus{outline:none;border-color:var(--blue);box-shadow:var(--ring)}
+.trow .tctl input[type=number]::-webkit-outer-spin-button,.trow .tctl input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.trow .tctl .u{font-size:11.5px;color:var(--muted)}
+/* 定时任务的「立即执行」：比普通 .btn 矮一档，和间隔输入/开关同高，
+   禁用态（执行中）降透明度，避免连点触发多次 run_job。 */
+.trow .tctl .btn.runjob{height:30px;padding:0 11px;font-size:11.5px;line-height:1;white-space:nowrap}
+.trow .tctl .btn.runjob:disabled{opacity:.6;cursor:wait}
+/* 开关：纯 CSS，不引图片/字体。选中态用主题蓝，与 .chip.on 同色系 */
+.sw{position:relative;width:40px;height:22px;flex:none;border-radius:999px;border:1px solid var(--line2);
+  background:var(--surface3);cursor:pointer;transition:background-color .16s,border-color .16s;padding:0}
+.sw::after{content:'';position:absolute;left:2px;top:50%;transform:translateY(-50%);width:16px;height:16px;
+  border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:left .16s}
+.sw.on{background:var(--blue-solid);border-color:var(--blue-solid)}
+.sw.on::after{left:20px}
+.sw:disabled{opacity:.5;cursor:wait}
+/* 带文字的开关（预览/提交、仅预览/写库）：40px 的圆角条放不下两个汉字，
+   文字会直接压在白色圆点上（实测截图糊成一团）。有 .wl 时开关加宽，
+   圆点让到右侧，文字占左侧；关闭态文字用次要色，开启用白字压在蓝底上。 */
+.sw.wl{width:auto;min-width:62px;padding:0 9px 0 8px;display:inline-flex;align-items:center}
+.sw.wl::after{left:auto;right:2px}
+.sw.wl.on{padding-right:22px}
+.sw.wl .lbl{font-size:11px;line-height:20px;color:var(--muted);position:relative;z-index:1;white-space:nowrap}
+.sw.wl.on .lbl{color:#fff}
+/* ---- 日志页工具条 ---- */
+.logbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px;padding:10px 13px;
+  background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.logbar .lb{font-size:11.5px;color:var(--muted);flex:none}
+.lvgrp{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.lvgrp button{border:0;background:var(--surface);padding:6px 11px;font-size:12px;color:var(--muted);line-height:1.4}
+.lvgrp button+button{border-left:1px solid var(--line)}
+.lvgrp button:hover:not(.on){background:var(--surface3);color:var(--text)}
+.lvgrp button.on{background:var(--blue-solid);color:#fff;font-weight:500}
+.logbar select{border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:var(--surface);
+  font-size:12px;color:var(--text);min-width:120px}
+.logbar select:focus{outline:none;border-color:var(--blue);box-shadow:var(--ring)}
+.logbar .lsp{margin-left:auto}
+/* 日志行：加一列时间（原来时间糊在正文里），正文可展开。
+   grid 而非 flex：三列固定宽（级别/插件/时间），正文列吃剩余，行与行严格对齐。 */
+.loglist{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:2px 14px;overflow:hidden}
+.logrow{border-bottom:1px solid var(--line);padding:8px 0;font-size:12px;
+  display:grid;grid-template-columns:50px 96px 78px minmax(0,1fr);gap:10px;align-items:baseline}
+.logrow:last-child{border-bottom:0}
+.logrow .lv{font-weight:600;font-size:11px;letter-spacing:.3px}
+.logrow .pg{color:var(--text2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.logrow .ts{color:var(--muted);font-variant-numeric:tabular-nums;font-size:11.5px}
+.logrow .msg{min-width:0;overflow-wrap:anywhere;line-height:1.6}
+.logrow .msg .dt{color:var(--muted);margin-left:6px}
+/* 长正文折两行，点一下展开：200 行平铺时一行占满宽度会把有用的级别/插件信息挤出视野 */
+.logrow .msg.clip{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.logrow .msg .more{color:var(--blue-t);font-size:11px;margin-left:6px;cursor:pointer;white-space:nowrap}
+/* 设置页分组索引 #setidx 已随卡片合并删除：6 张卡片并成 2 张后不再需要跳转锚点。 */
+.act{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:14px}
+.act h3{font-size:13px;font-weight:500;margin:0 0 4px}
+.act p{font-size:12px;color:var(--muted);margin:0 0 12px;line-height:1.65}
+.bar{height:6px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin:0 0 10px}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:99px;transition:width .4s}
+
+#toast{position:fixed;right:20px;bottom:20px;z-index:99;display:flex;flex-direction:column;gap:8px}
+.tst{background:var(--surface2);color:var(--text);border:1px solid var(--line2);padding:11px 15px;
+  border-radius:var(--r);font-size:13px;max-width:380px;box-shadow:var(--sh-3);
+  animation:tstIn .22s cubic-bezier(.2,.9,.3,1)}
+.tst.bad{background:#4a1418;border-color:#8c2b32;color:#ffb4b9}
+@keyframes tstIn{from{opacity:0;transform:translateY(-8px) scale(.97)}to{opacity:1;transform:none}}
+/* ---- 设置页：按功能分卡片，一屏内能看完，不再上下堆两屏杂项 ---- */
+.sect{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:2px 18px 16px;margin:0 0 14px;box-shadow:var(--sh-1)}
+.sect>h3{font-size:13px;font-weight:600;margin:16px 0 2px}
+.sect .field{margin:12px 0 0}
+.sect .hint{margin:8px 0 0}
+.fgcard{border:1px solid var(--line);border-radius:var(--r);padding:11px;margin:10px 0 0;
+  display:flex;flex-direction:column;gap:8px;background:var(--bg2);transition:border-color .15s}
+.fgcard:hover{border-color:var(--line2)}
+.fgcard .fgdirs{width:100%;border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;
+  background:var(--bg);color:var(--text2);font:12px/1.7 Consolas,monospace;min-height:52px;resize:vertical;
+  transition:border-color .15s}
+.fgcard .fgdirs:focus{outline:none;border-color:var(--blue)}
+.fgcard details{font-size:12px;color:var(--muted)}
+.fgcard details summary{cursor:pointer;user-select:none;padding:2px 0}
+.fgcard details summary:hover{color:var(--text2)}
+.fgcard .tree{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm);padding:6px;margin-top:6px}
+.fgrid2{display:flex;gap:8px;align-items:center}
+.fgrid2 .fgname{flex:1;border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 10px;
+  background:var(--bg);color:var(--text);font-weight:500;transition:border-color .15s}
+.fgrid2 .fgname:focus{outline:none;border-color:var(--blue)}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;margin:12px 0 0;cursor:pointer}
+.chk input{width:auto;margin:0}
+.mini{color:var(--muted);font-size:12px;margin-left:8px}
+/* ---- 设置页：统一布局规范（v2）----
+   结构：页头 → 锚点导航 → 2 列卡片网格（存储卡整行）。
+   卡片内：二级小标题 + 字段网格；存储卡内：3 组紧凑路径网格。
+   全部复用主题令牌，深浅主题自动适配，不写死颜色。 */
+#v-settings .pane{max-width:1180px;margin:0 auto;padding:24px 32px 56px}
+#setbox .pghead{display:flex;align-items:baseline;gap:14px;margin:0 0 18px;flex-wrap:wrap}
+#setbox .pghead h2{font-size:20px;font-weight:650;margin:0;letter-spacing:.2px}
+#setbox .pghead .pgs{font-size:12px;color:var(--muted)}
+
+.set-tabs{position:sticky;top:calc(var(--top-h) - 1px);z-index:20;display:flex;gap:6px;
+ margin:0 0 18px;padding:8px 10px;background:var(--surface);border:1px solid var(--line);
+ border-radius:var(--r);box-shadow:var(--sh-1)}
+.set-tabs a{padding:7px 14px;font-size:12.5px;color:var(--muted);text-decoration:none;
+ border-radius:7px;transition:background .15s,color .15s}
+.set-tabs a:hover{color:var(--text);background:var(--bg2)}
+.set-tabs a.on{color:var(--blue);background:rgba(90,169,255,.1);font-weight:600}
+
+.set-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.set-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;
+ padding:20px 22px;box-shadow:var(--sh-1);min-width:0}
+.set-card.wide{grid-column:1/-1}
+.set-card-hd{display:flex;align-items:center;gap:12px;margin:0 0 18px;padding:0 0 14px;border-bottom:1px solid var(--line)}
+.set-ico{display:flex;align-items:center;justify-content:center;flex:none;width:36px;height:36px;
+ border-radius:10px;background:rgba(90,169,255,.1);color:var(--blue);font-size:18px}
+.set-card-hd h3{margin:0;font-size:14px;font-weight:600;line-height:1.3}
+.set-card-hd p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+
+#setbox .sect{padding:18px 20px 22px;border-radius:14px;box-shadow:var(--sh-1)}
+#setbox .sect>h3{font-size:14px;font-weight:600;margin:0 0 14px;padding-left:10px;border-left:3px solid var(--blue);line-height:1.4}
+#setbox .subt{font-size:12.5px;font-weight:600;color:var(--text2);margin:20px 0 10px;
+ padding-left:9px;border-left:2px solid var(--line2);line-height:1.3}
+#setbox .subt:first-of-type{margin-top:4px}
+#setbox .btnrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+#setbox .field .btnrow{margin-top:0}
+#setbox .field{margin:12px 0 0}
+#setbox .field label{display:block;font-size:12.5px;font-weight:500;color:var(--text2);margin-bottom:6px}
+#setbox .field input,#setbox .field select,#setbox .field textarea{width:100%;box-sizing:border-box;
+ font-size:13px;padding:9px 11px;border-radius:9px;border:1px solid var(--line2);
+ background:var(--bg);color:var(--text);transition:border-color .15s}
+#setbox .field input:focus,#setbox .field textarea:focus{outline:none;border-color:var(--blue)}
+#setbox .field.two-col{display:grid;grid-template-columns:auto 1fr auto 1fr;align-items:center;gap:8px}
+#setbox .field.two-col .mini{margin:0}
+#setbox .hint{font-size:12px;line-height:1.7;padding:10px 12px;border-radius:9px;
+ background:var(--bg2);color:var(--muted);margin-top:10px}
+.chk{display:flex;gap:8px;align-items:center;font-size:12.5px;margin:12px 0 0;cursor:pointer;color:var(--text2)}
+.chk input{width:auto;margin:0}
+
+#setbox .srcrow{display:flex;align-items:center;gap:6px;margin:5px 0}
+#setbox .srcrow .mini{margin:0;flex:none;width:16px;text-align:center}
+#setbox .srcrow .chip{flex:1;text-align:left}
+#setbox .srcrow .btn{flex:none;padding:3px 9px;font-size:12px;line-height:1.1}
+
+#fgroups{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin-top:10px}
+#fgroups .fgcard{margin:0;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg2)}
+#fgroups .fgcard .fgrid2{gap:8px}
+#fgroups .fgcard .fgname{font-size:13px;padding:8px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--bg);color:var(--text)}
+#fgroups .fgcard .fgdirs{font-size:12px;padding:8px 10px;border-radius:8px;min-height:64px;resize:vertical;
+ border:1px solid var(--line2);background:var(--bg);color:var(--text2);font-family:ui-monospace,Consolas,monospace}
+#fgroups .fgcard .fgrid2 .btn{flex:none;padding:6px 10px;font-size:12px}
+#fgroups .fgcard details{font-size:11.5px;color:var(--muted)}
+#fgroups .fgcard .tree{max-height:180px}
+#fgroups .fgcard .fgdirs:focus,#fgroups .fgcard .fgname:focus{outline:none;border-color:var(--blue)}
+
+/* 存储位置：三组紧凑卡片网格，路径等宽、单行省略、hover 显示完整 */
+.storage-list{margin-top:4px}
+.storage-grp{margin:0 0 20px}
+.storage-grp-hd{display:flex;align-items:baseline;gap:10px;margin:0 0 10px;padding:0 0 8px;border-bottom:1px solid var(--line)}
+.storage-grp-hd b{font-size:13px;font-weight:600;color:var(--text)}
+.storage-grp-hd span{font-size:11.5px;color:var(--muted)}
+.storage-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.storage-item{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:11px 13px;min-width:0;transition:border-color .15s}
+.storage-item:hover{border-color:var(--line2)}
+.storage-name{font-size:12.5px;font-weight:500;color:var(--text2);margin-bottom:7px}
+.storage-line{display:flex;gap:6px;align-items:center}
+.storage-path{flex:1;min-width:0;font-family:ui-monospace,Consolas,monospace;font-size:11.5px;
+ padding:6px 9px;border-radius:7px;border:1px solid var(--line2);background:var(--bg);color:var(--text);text-overflow:ellipsis}
+.storage-copy{flex:none;padding:6px 10px;font-size:11.5px;border:1px solid var(--line2);border-radius:7px;
+ background:var(--surface2);color:var(--blue);cursor:pointer;transition:background .15s}
+.storage-copy:hover{background:rgba(90,169,255,.14)}
+.storage-note{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
+.storage-amane{font-size:12px;color:var(--text2);margin-top:4px;padding:12px 14px;border-radius:10px;
+ background:rgba(90,169,255,.08);border:1px solid rgba(90,169,255,.18)}
+@media(max-width:900px){.set-grid{grid-template-columns:1fr}.storage-grid{grid-template-columns:1fr}
+ .set-tabs{overflow-x:auto}.set-tabs a{white-space:nowrap}}
+
+.nav .caret{margin-left:auto;font-size:10px;color:var(--muted);transition:transform .18s}
+.nav.closed .caret{transform:rotate(-90deg)}
+.subnav{display:flex;flex-direction:column;gap:2px;margin:0 0 3px;padding-left:14px}
+.subnav .nav{padding:7px 11px;font-size:12.5px;border-left:2px solid transparent;border-radius:0 8px 8px 0}
+.subnav .nav.on{border-left-color:var(--blue)}
+.subnav.hide{display:none}
+/* ---- 详情独立页面：暗色影院场景，整页主题跟随 ---- */
+#v-video{padding:0;max-width:none}
+#videohost{max-width:none;padding:0;margin:0;width:100%}
+#videohost .dscene{border-radius:0;min-height:calc(100vh - 58px);box-shadow:none;overflow:hidden}
+/* 详情页两个浮层按钮：必须落在顶栏「之下」，不能靠 z-index 硬压。
+   原来 fixed(16px) + z-index:9，整个落在 sticky 顶栏（z-index:10，高 65px）区域内：
+   × 被顶栏吃住，真实鼠标点击命中的是顶栏的「刮削未刮削」按钮，会触发真实批量刮削写操作。
+   现在 top 从 --top-h 推导，落在顶栏与场景内容之间的安全带（sc-top 的 padding-top 让出这条带）；
+   z-index:11 只是兜底——万一 --top-h 还没被 syncTopH() 校准，按钮也仍然在最上层可点。
+   「← 返回」的 left 从 --side-w 推导：原来 left:18px 正压在侧栏「Video Hub」品牌字上。 */
+.dscene .close{position:fixed;right:18px;top:calc(var(--top-h) + 6px);z-index:11;border:0;background:rgba(0,0,0,.45);border-radius:50%;width:32px;height:32px;color:#fff;font-size:18px;line-height:1;backdrop-filter:blur(4px)}
+.dscene .backbtn{position:fixed;left:calc(var(--side-w) + 18px);top:calc(var(--top-h) + 6px);z-index:11;border:0;background:rgba(0,0,0,.45);border-radius:999px;padding:7px 16px 7px 12px;color:#fff;font-size:13px;backdrop-filter:blur(4px);cursor:pointer}
+.dscene .backbtn:hover{background:rgba(0,0,0,.7)}
+.dscene .close:hover{background:rgba(0,0,0,.7)}
+/* ---- 详情场景：Emby 式整页 fanart 背景，封面铺满整个详情页，双向渐变压暗 ---- */
+.dscene{position:relative;background:#0a0c0f;color:#eee;min-height:420px}
+.dscene .sc-back{position:absolute;inset:0;background-size:cover;background-position:center 22%;
+  filter:brightness(.5) saturate(1.18);transform:scale(1.06)}
+/* 三层遮罩：顶部压暗让按钮可读、底部压暗让正文可读、左侧压暗让信息块可读。
+   只叠渐变，不做玻璃卡片——影院感来自画面本身，不是来自装饰。 */
+.dscene .sc-shade{position:absolute;inset:0;background:
+  linear-gradient(180deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.2) 30%,rgba(4,5,7,.55) 66%,rgba(4,5,7,.94) 100%),
+  linear-gradient(90deg,rgba(4,5,7,.92) 0%,rgba(4,5,7,.6) 42%,rgba(4,5,7,.3) 68%,rgba(4,5,7,.62) 100%)}
+.dscene .sc-top{position:relative;display:flex;gap:32px;padding:38px 56px 8px;align-items:flex-start}
+/* 详情海报：比原 240px 更大（272px），并给一圈内高光，像贴在灯箱上的实体海报 */
+.dscene .sc-poster{width:272px;flex:none;aspect-ratio:2/3;border-radius:10px;overflow:hidden;
+  background:#1a1c20;box-shadow:0 24px 64px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.09);position:relative;z-index:2}
+.dscene .sc-poster img{width:100%;height:100%;object-fit:cover;object-position:right center;display:block}
+.dscene .sc-head{flex:1;min-width:0;position:relative;z-index:2;padding-top:4px}
+/* 番号：金色等宽大字距，作为整页唯一的高饱和强调色 */
+.dscene .sc-code{font-family:Consolas,"Cascadia Mono",monospace;font-size:13px;font-weight:700;
+  letter-spacing:3.2px;color:var(--gold);margin-bottom:10px;text-shadow:0 2px 12px rgba(0,0,0,.8)}
+.dscene .sc-torig{font-size:13px;color:#9fc3ee;margin:-4px 0 12px;line-height:1.6}
+.dscene .sc-head h2{margin:0 0 14px;font-size:28px;font-weight:700;line-height:1.32;color:#fff;
+  letter-spacing:-.3px;text-shadow:0 2px 18px rgba(0,0,0,.75)}
+.dscene .sc-meta{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.dscene .sc-meta .pill{background:none;border:0;color:#c9d4e0;border-radius:0;padding:0;font-size:12.5px;
+  display:inline-flex;align-items:center;gap:5px}
+.dscene .sc-meta .pill+.pill::before{content:'';width:3px;height:3px;border-radius:50%;
+  background:rgba(255,255,255,.32);margin-right:11px}
+.dscene .sc-meta .pill.uc{color:#ffc98a}
+.dscene .sc-meta .pill.src{color:#9fd0ff}
+.dscene .sc-meta .pill.rat{color:var(--gold);font-weight:600}
+/* 事实行改为横排定义项：一组组「标签 + 值」自然换行，比原来的两列网格更紧凑，
+   也不会因为某个值过长把整列撑开。 */
+.dscene .sc-facts{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:12.5px;margin-bottom:14px;max-width:840px}
+.dscene .sc-facts .fact{display:inline-flex;align-items:baseline;gap:6px;min-width:0}
+.dscene .sc-facts .fact em{font-style:normal;color:#8e98a4;white-space:nowrap}
+.dscene .sc-facts .fact>span,.dscene .sc-facts .fn{color:#e8ecf0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.dscene .sc-facts .fn{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px;color:#b8c0c9}
+/* 演员条：合并进影片信息区，不再单列大区块。头像 + 名字的紧凑胶囊，
+   与类别 chip 同一行节奏，点名字仍能筛该演员的影片。 */
+.dscene .sc-actors{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.dscene .sc-actors .ac-lb{font-size:11px;color:#8e98a4;letter-spacing:.3px;flex:none}
+.dscene .sc-actors .ac-chip{display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);border-radius:999px;
+  padding:2px 10px 2px 3px;font-size:11.5px;color:#d6dde5;transition:background .15s,border-color .15s}
+.dscene .sc-actors .ac-chip:hover{background:rgba(90,169,255,.2);border-color:rgba(90,169,255,.5);color:#fff}
+.dscene .sc-actors .ac-chip img{width:22px;height:22px;border-radius:50%;object-fit:cover;background:var(--ph)}
+/* 类别 chip 组：紧跟事实行，替换原来正文区里那一节，首屏就能看到且可点选 */
+.dscene .sc-cats{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.dscene .sc-cats .chip2{margin:0}
+.dscene .sc-btns{display:flex;gap:10px;flex-wrap:wrap}
+/* 播放按钮是这一页的主操作：实心蓝 + 光晕，尺寸明显大于次级按钮 */
+.dscene .sc-btns .sbtn{display:inline-flex;align-items:center;gap:8px;border-radius:8px;padding:11px 22px;
+  font-size:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.1);color:#fff;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  transition:background-color .16s,border-color .16s,transform .16s,box-shadow .16s}
+.dscene .sc-btns .sbtn:hover{background:rgba(255,255,255,.19);border-color:rgba(255,255,255,.28)}
+.dscene .sc-btns .sbtn.primary{background:var(--play-bg);border-color:transparent;color:var(--play-fg);font-weight:600;
+  padding:11px 30px;box-shadow:0 6px 22px rgba(0,0,0,.32)}
+.dscene .sc-btns .sbtn.primary:hover{background:var(--play-bg-hover);color:var(--play-fg);box-shadow:0 8px 28px rgba(0,0,0,.42)}
+.dscene .sc-result{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin-top:12px;font-size:12px}
+/* 简介提到首屏：默认 3 行，超出才显示展开按钮。
+   原文用更小一号的灰字放在译文下方，避免跟中文正文抢注意力。 */
+.dscene .sc-intro{margin-top:16px;max-width:840px;padding-top:14px;border-top:1px solid rgba(255,255,255,.09)}
+.dscene .sc-intro-lb{font-size:12px;font-weight:600;color:#9fb4cc;letter-spacing:.5px;margin-bottom:7px}
+.dscene .sc-ov{font-size:13.5px;line-height:1.85;color:#cbd2da}
+.dscene .sc-ov.collapsed{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.dscene .sc-ov-src{display:block;margin-top:6px;font-size:11px;line-height:1.6;color:#78818c}
+/* 相似影片：复用 .card 样式但收紧尺寸，横向网格铺开；
+   .sc-similar 本身就是 grid，卡片不再额外撑满宽度。 */
+.dscene .sc-similar{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.dscene .sc-similar .card{font-size:12px}
+.dscene .sc-similar .cact button:first-child{width:30px;height:30px}
+.dscene .sc-similar .sim-hint{grid-column:1/-1;color:var(--muted);font-size:12px;padding:18px 0}
+.dscene .sc-ov-toggle{margin-top:8px;background:none;border:0;padding:0;color:#7fb2ee;font-size:12px;cursor:pointer}
+.dscene .sc-ov-toggle:hover{color:#a9d0ff;text-decoration:underline}
+.spill{display:inline-flex;align-items:center;gap:4px;border-radius:11px;padding:3px 11px;background:rgba(255,255,255,.11);color:#cfcfcf}
+.spill.hit{background:rgba(82,181,75,.3);color:#b9eab4}
+.spill.err{background:rgba(229,115,60,.28);color:#f4bb9d}
+.sarrow{color:#888}
+#scrape_prog{margin-top:8px;font-size:12px;color:#98a0a8}
+#scrape_prog b{color:#dfe4e8}
+/* 正文区：从海报下方开始给足留白，读起来像影院的「影片说明」而不是后台表单 */
+.dscene .sc-body{position:relative;padding:14px 56px 48px;max-width:1360px}
+/* Emby 式区块标题：白色粗体 + 上方细分割线。简介已经提到首屏，正文只剩媒体区，
+   间距收紧避免整页被拉得过长。 */
+.dscene .sc-sec{font-size:13.5px;font-weight:600;color:#e6ecf2;letter-spacing:.4px;margin:0 0 10px;
+  padding-top:14px;border-top:1px solid rgba(255,255,255,.07)}
+.dscene .sc-body>.sc-sec:first-child{padding-top:0;border-top:0}
+.dscene .chip2{display:inline-block;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.16);
+  color:#d4dae1;border-radius:999px;padding:5px 14px;font-size:12.5px;margin:0 8px 8px 0;cursor:pointer;
+  transition:border-color .15s,background-color .15s,transform .15s,color .15s}
+.dscene .chip2:hover{border-color:rgba(90,169,255,.6);background:rgba(90,169,255,.2);color:#fff;transform:translateY(-1px)}
+/* 章节式预览：固定一行四帧，帧多了横向滚动，不往下换行 */
+.dscene .sc-prev{display:flex;gap:14px;overflow-x:auto;padding-bottom:4px}
+.dscene .sc-prev .pframe{position:relative;cursor:pointer;border-radius:0;background:none;box-shadow:none;flex:1 0 calc(25% - 11px);min-width:200px}
+.dscene .sc-prev .pframe img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;border-radius:6px;
+  transition:filter .2s,opacity .3s,transform .3s;opacity:0;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.dscene .sc-prev .pframe img.ld{opacity:1}
+.dscene .sc-prev .pframe:hover img{filter:brightness(1.18);transform:translateY(-2px)}
+.dscene .sc-prev .pframe .pt{position:static;display:block;text-align:center;margin-top:7px;background:none;color:#b3bcc6;border-radius:0;padding:0;font-size:12.5px;font-family:inherit;font-variant-numeric:tabular-nums}
+.dscene .sc-prev .pframe.nope{display:none}
+.dscene .alist{display:flex;gap:16px;flex-wrap:wrap}
+.dscene .alist .acard{width:108px;cursor:pointer;transition:transform .18s}
+.dscene .alist .acard:hover{transform:translateY(-3px)}
+.dscene .alist .acard .ap{width:108px;aspect-ratio:2/3;border-radius:8px;overflow:hidden;
+  background:rgba(255,255,255,.08);box-shadow:0 8px 22px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.08)}
+.dscene .alist .acard .ap img{width:100%;height:100%;object-fit:contain;object-position:center;display:block}
+.dscene .alist .acard span{display:block;font-size:12px;color:#c5cdd6;text-align:center;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .15s}
+.dscene .alist .acard:hover span{color:#fff}
+.dscene .sc-ov{font-size:13.5px;line-height:1.9;color:#c2c9d1;max-width:820px}
+/* Amane 回填扩展字段：导演/片商已在 facts，剧照与预告片单独成区 */
+.dscene .sc-gallery{display:flex;gap:10px;overflow-x:auto;padding:4px 0 6px}
+.dscene .sc-gallery a{flex:0 0 180px;display:block;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.08);transition:transform .16s}
+.dscene .sc-gallery a:hover{transform:translateY(-3px)}
+.dscene .sc-gallery img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+/* 剧照外链失败时的占位：保住 16:9 的格子，明确告诉用户是加载失败而不是没有这张图 */
+.dscene .sc-gallery .gal-fail{display:flex;align-items:center;justify-content:center;width:100%;
+  aspect-ratio:16/9;font-size:11.5px;color:#8e98a4;background:rgba(255,255,255,.04);
+  border:1px dashed rgba(255,255,255,.16);border-radius:4px}
+.dscene .sc-trailer{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);color:#eee;border-radius:6px;padding:10px 16px;font-size:13px;text-decoration:none;transition:background .15s}
+.dscene .sc-trailer:hover{background:rgba(82,181,75,.3);color:#fff}
+.dscene details.editbox{margin-top:26px;border-top:1px solid rgba(255,255,255,.09);padding-top:14px}
+.dscene details.editbox summary{cursor:pointer;color:#9ab3d0;font-size:13px;padding:4px 0;transition:color .15s}
+.dscene details.editbox summary:hover{color:#c0d8f0}
+/* 编辑区字段横排：原来 4 个字段各占一整行，一个 620px 宽的编辑区被拉成 4 行。
+   标题独占一行（它最长），年/季/集三列并排——一眼看全，少滚 3 屏。 */
+.dscene .edit-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0 14px;margin-top:12px}
+.dscene .edit-grid .field:first-child{grid-column:1 / -1}
+@media (max-width:1100px){.dscene .edit-grid{grid-template-columns:repeat(2,1fr)}}
+.dscene .field label{color:#8e98a4}
+.dscene .field input,.dscene .field textarea{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16);color:#eef1f5}
+.dscene .field input:focus,.dscene .field textarea:focus{outline:none;border-color:rgba(90,169,255,.7);
+  box-shadow:0 0 0 3px rgba(90,169,255,.2)}
+/* 简介框加高：64px 只够 3 行，这批日文简介普遍 5~8 行，一进来就是截断的 */
+.dscene .field textarea{min-height:132px;line-height:1.75}
+/* 详情页里的按钮：.sbtn 的样式原来只挂在 .sc-btns 后代上，
+   编辑区里的「保存修改」拿不到任何底色——浅色主题下就是白底白字，完全看不见。
+   这里补一条独立的基础样式，让它在任何容器里都成立。 */
+.dscene .sbtn{display:inline-flex;align-items:center;gap:8px;border-radius:8px;padding:10px 20px;
+  font-size:13.5px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.1);color:#fff;
+  cursor:pointer;transition:background-color .16s,border-color .16s,box-shadow .16s}
+.dscene .sbtn:hover{background:rgba(255,255,255,.19);border-color:rgba(255,255,255,.28)}
+.dscene .sbtn.primary{background:var(--blue-solid);border-color:transparent;color:#fff;font-weight:600;
+  box-shadow:0 4px 16px rgba(27,111,216,.42)}
+.dscene .sbtn.primary:hover{background:#2079e8;box-shadow:0 6px 22px rgba(27,111,216,.56)}
+/* 编辑区「保存 / 删除」并排；删除是危险操作，用描边红而非实心，避免误点 */
+.dscene .detail-actions{display:flex;gap:10px;margin-top:14px}
+.dscene .sbtn.danger{background:rgba(248,81,73,.1);border-color:rgba(248,81,73,.45);color:#ff9d96}
+.dscene .sbtn.danger:hover{background:rgba(248,81,73,.2);border-color:rgba(248,81,73,.7)}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:#fff;font-weight:600}
+.btn.danger:hover{opacity:.88}
+/* 编辑区里的「保存修改」不能再是实心蓝：它和顶部的「▶ 播放」同为 .primary 时，
+   两个实心蓝按钮同屏抢注意力，用户分不清哪个是这一页的主操作（播放才是）。
+   保存是「写完才用」的次要操作，降成描边蓝（仍是蓝色语义、仍然显眼，但不与播放争）。 */
+.dscene details.editbox .sbtn.primary{background:rgba(27,111,216,.16);border-color:rgba(90,169,255,.55);
+  color:#cfe4ff;box-shadow:none;font-weight:500}
+.dscene details.editbox .sbtn.primary:hover{background:rgba(27,111,216,.3);border-color:rgba(90,169,255,.8)}
+.dscene .sbtn:disabled{opacity:.6;cursor:wait}
+.dscene .hint{color:#8e98a4;background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.1)}
+/* 详情页是常暗场景，里面的 .chip 必须脱离浅色主题的浅底浅字，
+   否则浅色主题下标签变成「白胶囊 + 深字」压在深色影院画面上，割裂感很强。 */
+.dscene .chip{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.16);color:#c8d0d9}
+.dscene .chip:hover{background:rgba(255,255,255,.15);border-color:rgba(255,255,255,.26);color:#fff}
+.dscene .chip.on{background:var(--blue-solid);border-color:transparent;color:#fff}
+/* 播放地址是只读的灰值：给个更低的对比，让「可编辑」与「只读」一眼可分 */
+.dscene .field input:disabled{background:rgba(255,255,255,.03);color:#8e98a4;cursor:not-allowed}
+.dscene .path-copy{display:flex;gap:8px;align-items:center}.dscene .path-copy input{flex:1;min-width:0;font-family:ui-monospace,Consolas,monospace;font-size:11.5px}.dscene .path-copy .sbtn{flex:none}
+.dscene .sc-fullpath{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;max-width:900px;padding:9px 12px;border:1px solid rgba(255,255,255,.16);border-radius:9px;background:rgba(255,255,255,.05)}
+.dscene .sc-fullpath .fp-label{color:#8e98a4;font-size:12px;white-space:nowrap}
+.dscene .sc-fullpath .fp-input{flex:1;min-width:240px;background:transparent;border:0;color:#e8ecf0;font-family:Consolas,"Cascadia Mono",monospace;font-size:12.5px;outline:none;overflow:hidden;text-overflow:ellipsis}
+.dscene .sc-fullpath .sbtn{flex:none;padding:6px 12px;font-size:12px}
+/* 占位大字（番号）：只在封面加载失败时显示。
+   原来它无条件渲染在 <img> 之后，正常封面也被一行 44px 的大字压住（截图里 "JUL-401" 糊在海报正中）。 */
+.dscene .sc-empty{display:none}
+.dscene .sc-poster.broken .sc-empty{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;
+  color:#5a5a5a;font-size:38px;font-weight:700;letter-spacing:4px}
+.sc-poster.broken img{display:none}
+/* 详情页整页暗色：JS 早就切了 body.scene-dark，但一直没写对应样式，
+   导致浅色主题下进详情页会出现「浅色侧栏 + 深色影院画面」的割裂。
+   注意优先级：浅色主题的覆盖写成 `:root[data-theme="light"] .side`（0,3,0），
+   所以这里的规则也必须带上 :root[data-theme="light"] 前缀（0,4,1）才压得住，
+   否则写了等于没写（这正是原来看不到效果的原因）。 */
+body.scene-dark{background:#07080a}
+/* 浅色顶栏的阴影也必须在详情页里改回深色调：上面 .top 的浅色覆盖带 0,3,0，
+   这里 0,4,1 压得住；不改的话深色影院顶上会浮一圈白色高光。 */
+:root[data-theme="light"] body.scene-dark .top{background:linear-gradient(180deg,rgba(10,12,16,.78),rgba(10,12,16,.64));
+  border-bottom-color:rgba(255,255,255,.07);
+  box-shadow:0 1px 0 rgba(255,255,255,.04),0 8px 24px -8px rgba(0,0,0,.75)}
+:root[data-theme="light"] body.scene-dark .side{background:#0a0c10;border-right-color:rgba(255,255,255,.07)}
+:root[data-theme="light"] body.scene-dark .side .brand{color:#e8eaed}
+:root[data-theme="light"] body.scene-dark .side .brand small{color:#828b97}
+:root[data-theme="light"] body.scene-dark .nav{color:#b8bfc9}
+:root[data-theme="light"] body.scene-dark .nav:hover{background:rgba(255,255,255,.06);color:#f2f4f7}
+:root[data-theme="light"] body.scene-dark .nav.on{background:rgba(90,169,255,.14);color:#a9d2ff}
+:root[data-theme="light"] body.scene-dark .nav .ic{opacity:.6}
+:root[data-theme="light"] body.scene-dark .side .stats{color:#828b97;border-top-color:rgba(255,255,255,.07)}
+:root[data-theme="light"] body.scene-dark .side .stats b{color:#b8bfc9}
+:root[data-theme="light"] body.scene-dark .top .q{background:#0c0e12;border-color:rgba(255,255,255,.07);color:#f2f4f7}
+:root[data-theme="light"] body.scene-dark .top .q::placeholder{color:#828b97}
+:root[data-theme="light"] body.scene-dark .btn{background:#191d23;border-color:rgba(255,255,255,.07);color:#b8bfc9}
+:root[data-theme="light"] body.scene-dark .btn:hover{background:#22272f;color:#f2f4f7}
+:root[data-theme="light"] body.scene-dark .vgrp{background:#0c0e12;border-color:rgba(255,255,255,.07)}
+/* 标题可点播放：给个可点的视觉暗示 */
+.meta h3{cursor:pointer}.meta h3:hover{color:var(--blue-t)}
+
+.tree{font-size:12.5px;line-height:1.9}
+.tnode .trow{display:flex;align-items:center;gap:5px;border-radius:6px;padding:1px 6px;cursor:pointer;white-space:nowrap}
+.tnode .trow:hover{background:rgba(255,255,255,.08)}
+.tnode .trow.on{background:rgba(90,169,255,.22);color:var(--blue-t)}
+.tnode .tgl{width:14px;flex:none;text-align:center;color:var(--muted);font-size:10px;cursor:pointer;user-select:none}
+.tnode .tgl.leaf{visibility:hidden}
+.tnode .kids{padding-left:16px}
+.tnode .cnt{color:var(--muted);font-size:11px;margin-left:4px}
+.tnode .nm{overflow:hidden;text-overflow:ellipsis}
+
+/* 番号页：等宽字小卡 */
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px 10px}
+/* 系列页主从布局：左三列系列标签，右该系列影片（四种视图） */
+.swrap{display:flex;gap:18px;align-items:flex-start;padding:16px 20px 30px;max-width:none}
+.sside{width:390px;flex:none;position:sticky;top:70px}
+/* 影片页的筛选列更窄（264px）：写在 .sside 之后，否则会被上面的 390px 覆盖。
+   选择器权重 (0,2,0) 高于 .sside (0,1,0)，与顺序无关地生效。 */
+.swrap>.sside.film-side{width:264px}
+.sside h2,.shead h2{margin:0 0 10px;font-size:15px}
+.stag3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:calc(100vh - 130px);overflow:auto;padding-right:5px}
+/* 系列页：两列标签，文字换行完整显示（不再单行省略）。侧栏单独加宽到 460px，
+   两列各约 220px，长系列名折行后能读全，配合 title 悬停看日文原名。 */
+#v-lib_series>.swrap>.sside{width:460px}
+.stag2{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;max-height:calc(100vh - 130px);overflow:auto;padding-right:5px}
+.stag{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:8px 10px;
+  cursor:pointer;min-width:0;transition:border-color .15s,background-color .15s,transform .15s}
+.stag:hover{border-color:var(--line2);background:var(--surface2);transform:translateY(-1px)}
+.stag.on{border-color:var(--blue);background:rgba(90,169,255,.15)}
+.stag b{font-size:12px;font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stag2 .stag b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.45;word-break:break-word}
+.stag em{font-style:normal;font-size:10.5px;color:var(--muted)}
+.smain{flex:1;min-width:0}
+/* 影片页顶部（视图切换+筛选栏）固定在全局搜索栏下方，不随影片列表滚动。
+   top 从顶栏高度令牌推导：顶栏 65px + 1px 边框，写死 63 时滚下去会露出 2px 缝。 */
+.sticky-head{position:sticky;top:var(--top-h);z-index:9;
+  background:linear-gradient(180deg,var(--bg) 72%,rgba(7,8,10,.92));
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--line);box-shadow:0 10px 24px -18px rgba(0,0,0,.9)}
+.sticky-head .shead{padding:8px 22px 2px;margin-bottom:6px}
+/* 演员/文件/系列/番号页的视图切换头固定（这些页只有一行 shead，无筛选栏） */
+.shead.sticky-simple{position:sticky;top:var(--top-h);z-index:9;background:var(--bg);
+  border-bottom:1px solid var(--line);padding:10px 22px;margin:0 0 16px;
+  box-shadow:0 10px 24px -20px rgba(0,0,0,.9)}
+.shead{display:flex;align-items:center;gap:11px;margin-bottom:12px}
+/* 分区标题：字重 700 + 字距 -0.2px，与 13px 正文拉开层级，不靠放大字号 */
+.shead h2{margin:0;font-size:19px;font-weight:700;letter-spacing:-.2px;color:var(--text)}
+.shead .cnt{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+/* 当前生效筛选摘要：把所有叠加中的条件摊在主内容顶部（含收起侧栏时）。
+   chip 可逐个移除，尾部「清除全部」一键复位；无筛选时整条隐藏，不占高度。 */
+#filter_summary{display:flex;gap:7px;align-items:center;flex-wrap:wrap;flex-basis:100%;
+  padding:6px 0 9px;background:transparent;border-bottom:1px solid var(--line)}
+#filter_summary[hidden]{display:none}
+#filter_summary .fs-label{font-size:11px;font-weight:600;letter-spacing:1px;color:var(--muted);flex:none}
+#filter_summary .fs-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(90,169,255,.42);
+  border-radius:999px;padding:4px 5px 4px 11px;font-size:12px;line-height:1.3;
+  background:rgba(90,169,255,.14);color:var(--blue-t);font-weight:500;max-width:320px}
+#filter_summary .fs-chip .fs-val{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#filter_summary .fs-chip .fs-x{display:inline-flex;align-items:center;justify-content:center;
+  width:18px;height:18px;flex:none;border:0;border-radius:50%;padding:0;font-size:14px;line-height:1;
+  background:rgba(255,255,255,.1);color:inherit;cursor:pointer;transition:background-color .15s,color .15s}
+#filter_summary .fs-chip .fs-x:hover{background:var(--danger);color:#fff}
+#filter_summary .fs-clear{border:1px solid var(--line2);background:var(--surface);color:var(--text2);
+  border-radius:var(--r-sm);padding:4px 10px;font-size:12px;flex:none;cursor:pointer;
+  transition:background-color .15s,color .15s,border-color .15s}
+#filter_summary .fs-clear:hover{color:var(--blue-t);border-color:var(--blue)}
+:root[data-theme="light"] #filter_summary .fs-chip{background:rgba(31,111,235,.11)}
+:root[data-theme="light"] #filter_summary .fs-chip .fs-x{background:rgba(31,111,235,.13)}
+/* 分组按钮选中态：在通用 .chip.on 之上再加左上角勾选标记 + 更粗的发光环，
+   远离未选中按钮的深灰底，避免用户漏看「欧美」已生效。 */
+#fgroupbox .chip.on::before{content:'✓';margin-right:5px;font-size:11px;font-weight:700}
+#fgroupbox .chip.on{box-shadow:0 0 0 2px rgba(90,169,255,.5),0 3px 12px rgba(27,111,216,.5)}
+.shead .vgrp{margin-left:4px}
+.shead .vgrp button{padding:6px 11px;font-size:12px}
+.svlist .vrow{max-width:none}
+/* 演员标签：三列小头像卡 */
+.astag .ap{width:100%;aspect-ratio:2/3;border-radius:5px;overflow:hidden;background:var(--ph);margin-bottom:5px;display:flex;align-items:center;justify-content:center;color:var(--ph-tx);font-size:18px;font-weight:600;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.astag .ap img{width:100%;height:100%;object-fit:contain;object-position:center;display:block}
+.astag .ap .ph{font-size:18px}
+/* 文件页左树滚动区 */
+.fside-tree{max-height:calc(100vh - 130px);overflow:auto;padding-right:5px}
+
+.vrow{display:flex;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:8px;align-items:center}
+.vrow .vt{width:96px;aspect-ratio:16/9;flex:none;border-radius:6px;overflow:hidden;background:var(--ph);cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--ph-tx);font-size:16px;font-weight:600}
+.vrow .vt img{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
+.vrow .vi{flex:1;min-width:0}
+.vrow .vi h4{margin:0 0 3px;font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vrow .vi h4:hover{color:var(--blue-t)}
+.vrow .vi .vm{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 列表行按钮与卡片按钮同一套视觉语言：播放实心、其余描边 */
+.vrow .vact{display:flex;gap:6px;flex:none}
+.vrow .vact button{height:30px;min-width:34px;padding:0 10px;border:1px solid var(--line2);
+  border-radius:7px;background:var(--surface2);color:var(--text2);font-size:13px;
+  display:flex;align-items:center;justify-content:center;transition:background-color .14s,border-color .14s,color .14s}
+.vrow .vact button:hover{background:var(--surface3);border-color:var(--blue);color:var(--blue-t)}
+.vrow .vact button:first-child{background:var(--play-bg);border-color:var(--play-bg);color:var(--play-fg);font-weight:600}
+.vrow .vact button:first-child:hover{background:var(--play-bg-hover);border-color:var(--play-bg-hover);color:var(--play-fg)}
+:root[data-theme="light"] .vrow .vact button{background:#fff;color:var(--text2);border-color:rgba(0,0,0,.16)}
+:root[data-theme="light"] .vrow .vact button:hover{background:rgba(0,0,0,.06);border-color:rgba(0,0,0,.2);color:var(--text)}
+:root[data-theme="light"] .vrow .vact button:first-child{background:var(--play-bg);border-color:var(--play-bg);color:var(--play-fg)}
+/* ================= 首页：轮播 + 推荐墙 =================
+   首页不用 .swrap 那种「左筛选栏 + 右列表」分栏：轮播要横向铺满才有影院感。
+   左右 padding 与其它页的 .pane（32px）对齐，顶栏与侧栏的相对位置保持一致。 */
+#v-home .hwrap{padding:16px 32px 40px;max-width:1560px;margin:0 auto;min-width:0}
+/* [hidden] 必须显式镇住：.carousel-arrow / .carousel-dots / .carousel-empty 都写了 display:flex，
+   作者样式会盖掉 UA 的 [hidden]{display:none}，于是 hidden 属性对它们不起作用
+   （实测「只有 1 张时不显示箭头」失效，箭头压在空态上）。 */
+#v-home [hidden]{display:none!important}
+/* 轮播舞台。用 aspect-ratio 而不是写死 height：原图 2184×1468 = 1.49:1，
+   旧版写死 height:clamp(380,42vh,460) 让 1638 下算出 1386×380 = 3.65:1，
+   object-fit:cover 为填满这块 3.65 的舞台只能把图上下砍掉 59%，人脸被切——
+   这是「比例不对」的根因。
+   现在基准 2.4:1：裁切从 59% 降到 38%，人物脸/上半身完整。
+   width:100% 必须显式写：只给 aspect-ratio + max-height 时，height 被 max-height 钳住后
+   Chrome 会反过来按比例压缩 *宽度*（实测 1638 下 1386 被压成 1296、1024 下 800 涨成 816），
+   舞台不再铺满内容区。钉死 width 后 max-height 只压高度、比例变宽一点，这是有意的取舍。
+   max-height 封顶保证更大的画布不把推荐墙挤出首屏。 */
+.carousel{position:relative;width:100%;height:auto;aspect-ratio:2.4/1;max-height:min(60vh,620px);
+  border-radius:var(--r-lg);overflow:hidden;
+  background:#0b0e12;border:1px solid var(--line);box-shadow:var(--sh-2);isolation:isolate}
+.carousel-track{display:flex;height:100%;will-change:transform;
+  transition:transform .55s cubic-bezier(.2,.7,.3,1)}
+/* 每张 slide 必须是 flex:0 0 100%：默认 flex-shrink:1 会把 10 张图各压成 1/10 宽，
+   于是每张都只露出封面的一条竖缝。
+
+   width:100% 是必须的，不能只靠 flex-basis:100%。实测过没写它的后果：
+   某次视口从 1024 切回 1638 后，track 宽只有 1145（应 1384），下一张从 1145px 处
+   就露出来了 —— slide 的 flex-basis:100% 是相对「flex 容器的内容宽」算的，而容器宽
+   又受绝对定位子元素（.carousel-body 的 max-width）参与 min-content 计算的影响，
+   于是基准被算小。加上 width:100% 把基准钉死在容器宽上，不依赖 flex-basis 的推导。 */
+.carousel-slide{flex:0 0 100%;width:100%;min-width:0;position:relative;overflow:hidden;cursor:pointer;background:#0b0e12;
+  /* 轮播支持按住横向拖拽翻页：不禁用选择的话，拖动会先把标题文字涂蓝（实测），
+     松手时还留着选区，看起来像点错了。按钮文字同样不该被选中。 */
+  user-select:none;-webkit-user-select:none}
+/* banner 是 2184×1468（1.49:1）的表纸图，铺进 2.4:1 的舞台仍要裁掉约 42%。
+   object-position 的纵向值决定「裁哪一段」，实测这批 banner 人脸在纵向 8%~30%、
+   头肩在 5%~45%（截图验证 10 张真实轮播图 × 6 档 position 对比得到）。
+     center(50%) → 可见窗口 26.5%~73.5%，头顶全部被切，只剩嘴以下；
+     center 20%  → 可见窗口  8.5%~91.5%，脸+上半身完整，且底部刚好切掉表纸下缘。
+   取 20% 是这批图的甜点：再小(10%)会把上方留白带进来、脸偏下显得压抑。 */
+.carousel-slide img{width:100%;height:100%;object-fit:cover;object-position:center 20%;display:block}
+/* 左侧压暗：这批表紙图上是密密麻麻的日文，白字直接压上去对比度只有 2~3:1。
+   渐变到右侧收干，让封面本身露出来。两个主题共用一套（深底白字，影院惯例）。 */
+.carousel-shade{position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(4,6,9,.95) 0%,rgba(4,6,9,.86) 32%,rgba(4,6,9,.4) 60%,rgba(4,6,9,.07) 100%),
+             linear-gradient(0deg,rgba(4,6,9,.78),rgba(4,6,9,0) 46%)}
+/* 左内边距 74px 是给左箭头留的「凹槽」：实测 1638 下箭头 x=237~277，而文字原来从
+   255 起，压住标题 22px（标题首字被箭头盖掉）；1280 压 30px、1024 压 25px。
+   把文字推到箭头右边，箭头仍留在垂直中线上，文字也不再被盖。
+   74 按三档实测取最大需求：1638 需 >285-221=64、1280 需 >275-211=64。
+   max-width 同步从 660 加到 700：box-sizing 是 border-box，多出来的左内边距
+   会从内容宽里扣，不补回来正文会窄 40px（下面的断点同理）。 */
+.carousel-body{position:absolute;left:0;right:auto;bottom:0;z-index:2;
+  padding:0 44px 40px 74px;max-width:min(60%,740px);min-width:0}
+.carousel-code{display:inline-block;font-size:11.5px;font-weight:700;letter-spacing:.6px;color:var(--gold);
+  border:1px solid rgba(220,176,114,.52);border-radius:5px;padding:1px 8px;margin-bottom:9px;
+  background:rgba(8,10,14,.55)}
+/* 字号在更大舞台上同步抬一档：旧值是按 380px 高的窄舞台定的，放到 540px 高
+   的舞台上标题只占画布一小条，显得像贴在角落的说明文字。clamp 上限 26→31。 */
+.carousel-body h2{margin:0 0 12px;font-size:clamp(20px,1.92vw,31px);font-weight:700;line-height:1.3;
+  color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.8);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.carousel-meta{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:13px}
+.carousel-meta span{font-size:12.5px;line-height:1.7;padding:2px 10px;border-radius:5px;color:#e8ecf2;
+  background:rgba(255,255,255,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.carousel-meta .rat{color:#ffd08a;background:rgba(220,176,114,.2)}
+/* 简介给到 3 行：舞台从 380 涨到 540 高，纵向多出来的空间优先给文字，
+   2 行截断在更大画布上会显得「标题很大、内容很空」。 */
+.carousel-ov{margin:0 0 17px;font-size:13.5px;line-height:1.78;color:#c9d2dc;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.carousel-btns{display:flex;gap:10px;flex-wrap:wrap}
+.carousel-btns button{border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.11);color:#fff;
+  border-radius:8px;padding:9px 18px;font-size:13.5px;font-weight:500;backdrop-filter:blur(6px);
+  transition:background-color .15s,border-color .15s}
+.carousel-btns button:hover{background:rgba(255,255,255,.2)}
+.carousel-btns .primary{background:var(--play-bg);border-color:transparent;color:var(--play-fg)}
+.carousel-btns .primary:hover{background:var(--play-bg-hover);color:var(--play-fg)}
+/* 左右箭头：半透明玻璃圆钮，压在图上但用 backdrop-filter 保证在花哨封面上也看得出 */
+.carousel-arrow{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:46px;height:46px;
+  border-radius:50%;border:1px solid rgba(255,255,255,.26);background:rgba(8,10,14,.6);color:#fff;
+  font-size:23px;line-height:1;display:flex;align-items:center;justify-content:center;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background-color .16s}
+.carousel-arrow:hover{background:rgba(8,10,14,.9)}
+/* 按压反馈不能覆盖居中：全局 button:active 的 translateY(.5px) 会顶掉这里的
+   translateY(-50%)，实测点箭头时按钮从 y=306 跳到 y=329（下移 23px，正好半个按钮高）。
+   这里把两段 transform 合并，按压时仍在垂直中线上，只做轻微缩放。 */
+.carousel-arrow:active:not(:disabled){transform:translateY(-50%) scale(.94)}
+.carousel-arrow.l{left:20px}
+.carousel-arrow.r{right:20px}
+/* 指示点：当前项拉成胶囊（宽 22px），一眼看出停在第几张 */
+.carousel-dots{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;z-index:3;display:flex;gap:8px}
+.carousel-dots button{width:9px;height:9px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.4);
+  transition:width .2s,background-color .2s}
+.carousel-dots button.on{width:26px;border-radius:5px;background:#fff}
+.carousel-shuffle{position:absolute;right:20px;top:20px;z-index:4;border:1px solid rgba(255,255,255,.26);
+  background:rgba(8,10,14,.6);color:#fff;border-radius:9px;padding:8px 15px;font-size:12.5px;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);transition:background-color .16s}
+.carousel-shuffle:hover{background:rgba(8,10,14,.9)}
+.carousel-shuffle:disabled{opacity:.6}
+/* 封面加载失败：保留整块版面（而不是破图或塌陷），用底色 + 首字母顶位，
+   并明说「封面加载失败」——用户才知道是图挂了而不是这片本来没图。 */
+.carousel-ph{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;
+  justify-content:center;gap:10px;background:linear-gradient(150deg,#1b2027,#0a0d11);color:#4e5560}
+.carousel-slide.nofoto .carousel-ph{display:flex}
+.carousel-slide.nofoto .carousel-ph b{font-size:56px;font-weight:700;letter-spacing:4px;line-height:1}
+.carousel-slide.nofoto .carousel-ph em{font-style:normal;font-size:12px;color:#5b636e}
+.carousel-slide.nofoto img{display:none}
+/* 空态 / 载入失败：整块舞台给一句可读的说明，不留白板 */
+.carousel-empty{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:12px;color:var(--muted);font-size:13px;text-align:center;padding:0 24px}
+.carousel-empty b{font-size:15px;color:var(--text2);font-weight:600}
+/* 推荐墙：复用影片页的海报卡（.grid/.card），只把网格调密一档 */
+.hsect{margin-top:22px}
+.hshead{display:flex;align-items:center;gap:11px;margin:0 0 14px}
+.hshead h2{margin:0;font-size:17px;font-weight:700;letter-spacing:-.2px}
+.hshead .cnt{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hshead .btn{margin-left:auto}
+#hrecgrid{grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:20px 16px}
+/* 1280 及以下：左右留白收窄，轮播文字区放宽一点（舞台变窄后 60% 只剩 630px）。
+   左内边距的简写会把上面那条「箭头凹槽」冲掉，所以这里必须继续带 74px。 */
+@media (max-width:1280px){
+  #v-home .hwrap{padding:14px 22px 36px}
+  .carousel{aspect-ratio:2.35/1;max-height:min(58vh,540px)}
+  .carousel-body{padding:0 32px 34px 70px;max-width:min(70%,660px)}
+  #hrecgrid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:18px 14px}
+}
+/* 1100 档：箭头缩一号免得压住文字；文字区放宽（舞台只剩 800 出头，60% 装不下 3 行简介）。
+   比例放松到 2.2（更接近原图 1.49，小屏上裁切比大屏更少）——小屏宽度不够，
+   若继续按 2.4 铺，高度只有 330，比改前的 340 还矮，等于小屏反而缩水。 */
+@media (max-width:1100px){
+  #v-home .hwrap{padding:13px 18px 32px}
+  .carousel{aspect-ratio:2.2/1;max-height:min(56vh,500px)}
+  .carousel-body{padding:0 24px 30px 62px;max-width:min(84%,620px)}
+  .carousel-arrow{width:38px;height:38px;font-size:19px}
+  .carousel-arrow.l{left:13px}
+  .carousel-arrow.r{right:13px}
+  .carousel-shuffle{right:14px;top:14px;padding:6px 12px;font-size:12px}
+}
+/* ≤900 走抽屉侧栏（.side 变 fixed）：这里没有抽屉按钮，箭头先撤掉，
+   切换靠圆点；简介也收掉，把有限高度留给标题和按钮。 */
+@media (max-width:900px){
+  #v-home .hwrap{padding:12px 14px 30px}
+  .carousel{aspect-ratio:2/1;max-height:min(54vh,440px)}
+  /* padding-bottom 必须 ≥28：指示点钉在舞台底 18px 处、自身高 9px，占掉底部 27~18px
+     那一条；原来写的 20 会让按钮行落进这一条，压住「复制地址」（700 宽实测重叠 15×3px）。
+     旧单文件版一直是 20，只因媒体查询用错类名、这条根本没生效才没人发现。 */
+  .carousel-body{max-width:100%;padding:0 16px 32px}
+  .carousel-arrow{display:none}
+  .carousel-ov{display:none}
+  .carousel-shuffle{right:10px;top:10px;padding:5px 10px;font-size:11.5px}
+}
+
+/* 同番号多影片合并展示：列表角标 + 详情页逐部列表 */
+.multi-badge{position:absolute;top:6px;left:6px;z-index:5;background:rgba(10,14,22,.88);color:#7ee0b8;
+  border:1px solid rgba(126,224,184,.5);border-radius:10px;padding:2px 8px;font-size:11px;line-height:1.5;
+  pointer-events:none;white-space:nowrap}
+.multi-badge.dup{color:#ffc14d;border-color:rgba(255,193,77,.55)}
+.vrow .multi-badge{position:static;display:inline-block;margin-left:8px;vertical-align:middle}
+.sib-list{display:flex;flex-direction:column;gap:6px;margin:8px 0 18px}
+.sib-row{display:flex;flex-direction:column;align-items:stretch;gap:5px;padding:8px 10px;border:1px solid rgba(255,255,255,.09);
+  border-radius:8px;background:rgba(255,255,255,.03);font-size:13px}
+.sib-main{display:flex;align-items:center;gap:10px}
+.sib-path{display:flex;align-items:center;gap:6px;padding-left:2px}
+.sib-path-input{flex:1;min-width:0;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+  border-radius:5px;color:var(--muted);font-size:11px;padding:3px 6px;font-family:monospace}
+.sib-path-copy{background:none;border:1px solid rgba(255,255,255,.12);border-radius:5px;color:#9fc3ff;
+  cursor:pointer;font-size:11px;padding:2px 7px;white-space:nowrap}
+.sib-path-copy:hover{background:rgba(120,180,255,.18)}
+.sib-row.cur{border-color:rgba(120,180,255,.45);background:rgba(90,150,255,.08)}
+.sib-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sib-size{color:var(--muted);font-size:12px;white-space:nowrap}
+.sib-kind{padding:2px 7px;border-radius:8px;font-size:11px;white-space:nowrap}
+.sib-kind.dup{background:rgba(255,193,77,.15);color:#ffc14d}
+.sib-kind.seg{background:rgba(126,224,184,.13);color:#7ee0b8}
+.sib-hint{color:var(--muted);font-size:11px}
+.sib-play{background:rgba(120,180,255,.16);color:#cfe3ff;border:1px solid rgba(120,180,255,.4);
+  border-radius:6px;padding:3px 9px;cursor:pointer;font-size:12px;white-space:nowrap}
+.sib-play:hover{background:rgba(120,180,255,.3)}
+.sib-copy{background:none;border:1px solid rgba(255,255,255,.14);border-radius:6px;color:#9fc3ff;
+  cursor:pointer;font-size:11px;padding:3px 8px;white-space:nowrap}
+.sib-copy:hover{background:rgba(120,180,255,.16)}
+.sib-del{background:none;border:1px solid rgba(255,120,120,.3);border-radius:6px;color:#ff9b9b;
+  cursor:pointer;font-size:11px;padding:3px 8px;white-space:nowrap}
+.sib-del:hover{background:rgba(255,80,80,.14)}
+.sib-cur{color:#7ee0b8;font-size:11px;white-space:nowrap}
+.sib-dup-all{color:#ffc14d;font-size:12px;margin-left:6px}
+.sib-seg-all{color:#7ee0b8;font-size:12px;margin-left:6px}

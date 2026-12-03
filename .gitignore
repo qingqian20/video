@@ -1,0 +1,73 @@
+# 本地凭据与缓存，绝不入库
+data/xunlei_login.json
+data/xunlei_token.json
+data/xunlei_device.txt
+data/xunlei_review.json
+data/config.json
+data/hub.db
+data/logs/
+.venv/
+__pycache__/
+*.pyc
+# 浏览器登录态副本（含 cookie，绝不入库）
+data/edge_profile/
+# 云盘索引与临时产物
+data/pan_index.json
+data/pan_index.json.tmp
+data/link_out.txt
+data/link_err.txt
+data/list_out.txt
+data/chunk.bin
+# 本地预载的稀疏视频文件（每个可能十几 GB，只在本机有效）
+data/prefetch/
+data/hdr.txt
+data/media_url.txt
+data/test_vid.txt
+data/server.log
+# 本地播放器（mpv 单文件，117MB，不入库）
+tools/mpv/
+# 下载/解压临时文件
+data/mpv.7z
+data/mpv_x/
+data/mpv_rel.json
+data/shot.png
+data/pl/
+
+# 本地运行产物 / 打包暂存 / 虚拟环境 / 临时目录（源码入库，运行环境不入库）
+build/stage/
+.venv/
+.tmp/
+tmp/
+tools/mpv/
+data/
+
+# 历史备份文件（*.bak-*、*.bak_v*），不属于源码
+*.bak-*
+*.bak_v*
+
+# 运行日志与缓存（源码目录内可能残留）
+*.log
+*.db
+*.db-shm
+*.db-wal
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.srt
+*.fail
+*.vh_sub_cache
+
+# 插件 vendor（第三方运行时，体积大且可再获取）
+plugins/mdcx_core/vendor/
+plugins/scraper/vendor/
+
+# 打包产物与第三方安装包 / 测试媒体 / 诊断转储
+build/output/
+*.exe
+*.msi
+*.mp4
+*.mkv
+*.avi
+tools/_a*.txt
+tools/_genres_dump.txt

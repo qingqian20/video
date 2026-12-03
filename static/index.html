@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Video Hub · 视频整合管理</title>
+<!-- 内联 SVG 图标：避免浏览器自动请求 /favicon.ico 得到 404（控制台唯一的报错来源）。
+     不引入任何外链资源，离线可用。 -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307080a'/%3E%3Cpath d='M12 9.5l11 6.5-11 6.5z' fill='%235aa9ff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="app">
+<div class="navscrim" onclick="toggleNav(false)"></div>
+<nav class="side">
+  <div class="brand" title="返回首页" onclick="showView('home');window.scrollTo({top:0,behavior:'smooth'})" style="cursor:pointer">Video Hub<small>本地 + 云盘整合</small></div>
+  <button class="nav on" data-v="home" onclick="showView('home')"><span class="ic">⌂</span>首页</button>
+  <button class="nav grphead" id="navlib" onclick="toggleLibGrp()"><span class="ic">▦</span>媒体库<span class="caret">▾</span></button>
+  <div class="subnav" id="libsub">
+    <button class="nav" data-v="lib_films" onclick="showView('lib_films')"><span class="ic">▶</span>影片</button>
+    <button class="nav" data-v="lib_actors" onclick="showView('lib_actors')"><span class="ic">◈</span>演员</button>
+    <button class="nav" data-v="lib_files" onclick="showView('lib_files')"><span class="ic">▤</span>文件</button>
+    <button class="nav" data-v="lib_series" onclick="showView('lib_series')"><span class="ic">≡</span>系列</button>
+    <button class="nav" data-v="lib_codes" onclick="showView('lib_codes')"><span class="ic">#</span>番号</button>
+  </div>
+  <button class="nav" data-v="pan" onclick="showView('pan')"><span class="ic">☁</span>网盘</button>
+  <button class="nav" data-v="tasks" onclick="showView('tasks')"><span class="ic">⟳</span>任务</button>
+  <button class="nav" data-v="settings" onclick="showView('settings')"><span class="ic">⚙</span>设置</button>
+  <button class="nav" data-v="logs" onclick="showView('logs')"><span class="ic">≡</span>日志</button>
+  <div class="stats" id="stats">加载中…</div>
+</nav>
+<div class="col">
+<div class="top">
+  <button class="burger" id="burger" onclick="toggleNav()" title="打开导航菜单" aria-label="导航菜单">☰</button>
+  <input id="q" class="q" placeholder="搜索片名 / 文件名 / 番号 / 简介" oninput="debounceLoad()">
+  <div class="vgrp fsrc" id="srcgrp" title="来源筛选">
+    <button data-v="" class="on" onclick="setSrc(this)">全部</button>
+    <button data-v="local" onclick="setSrc(this)">本地 <em id="srcn_local">0</em></button>
+    <button data-v="xunlei" onclick="setSrc(this)">网盘 <em id="srcn_xunlei">0</em></button>
+  </div>
+  <div class="actions">
+    <button class="btn" id="themeBtn" onclick="toggleTheme()" title="切换白色 / 暗色主题">◐ 主题</button>
+    <span class="syncbar" style="display:inline-flex;gap:8px"></span>
+    <button class="btn primary" onclick="showView('tasks')" title="刮削链路在任务页：先看状态，再决定预览一轮还是真跑一轮">刮削链路</button>
+  </div>
+</div>
+<section class="view" id="v-home">
+<div class="hwrap">
+  <!-- 轮播骨架先在 HTML 里铺好（空态文案），JS 只负责填 slide 与绑定定时器，
+       这样接口慢/失败时用户看到的是「正在读取」，不是一块白板。 -->
+  <div class="carousel" id="hero" ontouchstart="heroSwipeStart(event)" ontouchend="heroSwipeEnd(event)"
+       onmousedown="heroDragStart(event)">
+    <div class="carousel-track" id="herotrack"></div>
+    <div class="carousel-empty" id="heroempty"><b>正在读取轮播…</b><span>从已刮削的影片里随机挑几张</span></div>
+    <button class="carousel-shuffle" id="herosf" onclick="heroShuffle(this)" title="从已刮削影片里重新随机一批">↻ 换一批</button>
+    <button class="carousel-arrow l" id="heroPrev" onclick="heroGo(-1)" title="上一张（←）" aria-label="上一张">‹</button>
+    <button class="carousel-arrow r" id="heroNext" onclick="heroGo(1)" title="下一张（→）" aria-label="下一张">›</button>
+    <div class="carousel-dots" id="herodots"></div>
+  </div>
+  <div class="hsect">
+    <div class="hshead"><h2>高分推荐</h2><span class="cnt" id="hreccnt"></span>
+      <button class="btn" onclick="showView('lib_films')">查看全部影片</button></div>
+    <div class="grid" id="hrecgrid"></div>
+  </div>
+</div>
+</section>
+<section class="view" id="v-lib_films" hidden>
+<div class="swrap">
+  <div class="sside film-side">
+   <h2>筛选</h2>
+   <div class="sidegrp"><div class="sgt">状态</div><div class="chiprow" id="stgrp">
+    <button data-v="" class="chip on" onclick="setSt(this)">全部</button>
+    <button data-v="parsed" class="chip" onclick="setSt(this)">未刮削</button>
+    <button data-v="scraped" class="chip" onclick="setSt(this)">已刮削</button>
+   </div></div>
+   <div class="sidegrp"><div class="sgt">分组</div><div class="chiprow" id="fgroupbox"></div></div>
+   <div class="sidegrp gen-grp"><div class="gen-head"><div class="sgt">类别<span id="gen_cnt" class="cnt"></span></div>
+     <input id="gen_q" type="search" placeholder="搜索类别…" oninput="filterGenres(this.value)" autocomplete="off">
+    </div>
+    <div class="genrecol" id="gen_box"></div>
+   </div>
+  </div>
+  <div class="smain">
+   <div class="sticky-head">
+   <div class="shead"><h2>影片</h2><span class="cnt" id="film_cnt"></span>
+    <button class="side-toggle" id="sideToggle" onclick="toggleSide()" title="收起/展开左侧筛选栏">⇤ 筛选</button>
+    <div class="vgrp" id="vgrp">
+     <button data-v="list" onclick="setView('list')">列表</button>
+     <button data-v="poster" onclick="setView('poster')">海报</button>
+     <button data-v="banner" onclick="setView('banner')">横幅</button>
+     <button data-v="thumb" onclick="setView('thumb')">缩略图</button>
+    </div></div>
+   <div class="filters">
+    <div id="filter_summary" hidden></div>
+    <div id="facets"></div>
+    <select id="sort" class="push" onchange="load()" title="排序方式"><option value="created">最近添加</option><option value="mtime">文件时间</option><option value="name">文件名 A→Z</option><option value="size">体积从大到小</option><option value="rating">评分从高到低</option><option value="year">年份从新到旧</option></select>
+    <div class="pager" id="pager"></div>
+    <div class="tagbar" id="tagbar"></div>
+   </div>
+   </div>
+   <div class="grid" id="grid"></div>
+   <div class="empty" id="empty" hidden>暂无数据。在「设置」里填本地视频目录，然后点「同步本地」。</div>
+  </div>
+</div>
+</section>
+<section class="view" id="v-lib_actors" hidden>
+ <div class="swrap">
+  <div class="sside"><h2>演员</h2><div class="stag3" id="actorbox"></div></div>
+  <div class="smain">
+   <div class="shead sticky-simple"><h2 id="atitle">请选择演员</h2><span class="cnt" id="acnt"></span><button class="side-toggle" data-page="actors" onclick="toggleSubSide('actors')" title="收起/展开左侧筛选栏">⇤ 筛选</button>
+    <div class="vgrp" id="avgrp">
+     <button data-v="list" onclick="setActorView('list')">列表</button>
+     <button data-v="poster" onclick="setActorView('poster')">海报</button>
+     <button data-v="banner" onclick="setActorView('banner')">横幅</button>
+     <button data-v="thumb" onclick="setActorView('thumb')">缩略图</button>
+    </div></div>
+   <div class="grid v-poster" id="agrid"></div>
+  </div>
+ </div>
+</section>
+<section class="view" id="v-lib_files" hidden>
+ <div class="swrap">
+  <div class="sside"><h2>文件</h2><div class="fside-tree" id="ftreebox"></div></div>
+  <div class="smain">
+   <div class="shead sticky-simple"><h2 id="ftitle">文件</h2><span class="cnt" id="fcnt"></span><button class="side-toggle" data-page="files" onclick="toggleSubSide('files')" title="收起/展开左侧筛选栏">⇤ 筛选</button>
+    <div class="vgrp" id="fvgrp">
+     <button data-v="list" onclick="setFileView('list')">列表</button>
+     <button data-v="poster" onclick="setFileView('poster')">海报</button>
+     <button data-v="banner" onclick="setFileView('banner')">横幅</button>
+     <button data-v="thumb" onclick="setFileView('thumb')">缩略图</button>
+    </div></div>
+   <div class="grid v-poster" id="fgrid"></div>
+  </div>
+ </div>
+</section>
+<section class="view" id="v-lib_series" hidden>
+ <div class="swrap">
+  <div class="sside"><h2>系列</h2><div class="stag2" id="seriesbox"></div></div>
+  <div class="smain">
+   <div class="shead sticky-simple"><h2 id="stitle">请选择系列</h2><span class="cnt" id="scnt"></span><button class="side-toggle" data-page="series" onclick="toggleSubSide('series')" title="收起/展开左侧筛选栏">⇤ 筛选</button>
+    <div class="vgrp" id="svgrp">
+     <button data-v="list" onclick="setSeriesView('list')">列表</button>
+     <button data-v="poster" onclick="setSeriesView('poster')">海报</button>
+     <button data-v="banner" onclick="setSeriesView('banner')">横幅</button>
+     <button data-v="thumb" onclick="setSeriesView('thumb')">缩略图</button>
+    </div></div>
+   <div class="grid v-poster" id="sgrid"></div>
+  </div>
+ </div>
+</section>
+<section class="view" id="v-lib_codes" hidden>
+ <div class="swrap">
+  <div class="sside"><h2>番号</h2><div class="stag3" id="codebox"></div></div>
+  <div class="smain">
+   <div class="shead sticky-simple"><h2 id="ctitle">请选择番号</h2><span class="cnt" id="ccnt"></span><button class="side-toggle" data-page="codes" onclick="toggleSubSide('codes')" title="收起/展开左侧筛选栏">⇤ 筛选</button>
+    <div class="vgrp" id="cvgrp">
+     <button data-v="list" onclick="setCodeView('list')">列表</button>
+     <button data-v="poster" onclick="setCodeView('poster')">海报</button>
+     <button data-v="banner" onclick="setCodeView('banner')">横幅</button>
+     <button data-v="thumb" onclick="setCodeView('thumb')">缩略图</button>
+    </div></div>
+   <div class="grid v-poster" id="cgrid"></div>
+  </div>
+ </div>
+</section>
+<section class="view" id="v-video" hidden><div id="videohost"></div></section>
+<section class="view" id="v-pan" hidden><div class="pane"><div id="panbox"></div></div></section>
+<section class="view" id="v-tasks" hidden><div class="pane"><div id="taskbox"></div></div></section>
+<section class="view" id="v-settings" hidden><div class="pane"><div id="setbox"></div></div></section>
+<section class="view" id="v-logs" hidden><div class="pane"><div id="logbox"></div></div></section>
+</div>
+</div>
+<div id="modal"></div><div id="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
